@@ -4037,9 +4037,35 @@ for a card).
     - Production cleanup: the unverified test account from step 7's email verification
       (`harithharith935@gmail.com`) was deleted from Neon afterward, same as step 5's precedent -
       production is back to 0 users.
-- [ ] **Step 8b — `raw/` off-site copy** - a private Hugging Face dataset repo, synced from the Mac
-- [ ] **Step 8c** - a `raw/` restore proven the same way (download, decrypt if applicable, check
-      against the recorded SHA-256 inventory)
+- [x] **Step 8b/8c — `raw/` off-site copy, live and a real restore proven** (2026-12-04)
+    - `ingestion/src/drugwatch_ingestion/offsite.py`: `push` lists `raw/`'s 662 objects against
+      the Hugging Face dataset repo's existing files and uploads only what's missing, as one
+      commit; `verify` downloads the whole repo into an empty folder and runs the same checks
+      `inventory` runs on `raw/` itself (sidecar present, name hash matches, bytes re-hash to the
+      sidecar's SHA-256) - the restore test, not a "files exist" check. `huggingface-hub==2.4.0`,
+      the exact version already vetted for `llm/`, added to `ingestion/`.
+    - 🐛 **The scoped-token UI defeated both of us.** Hugging Face's fine-grained token page has a
+      "Repositories permissions" section specifically for scoping a token to one repo, but its
+      repo-picker control wasn't usable from the screen Harith had (tried for several minutes,
+      including the right section). **Accepted fallback: the broader "Write" preset** - this
+      token can write to all of Harith's personal HF repos, not only the backup one. Recorded as
+      a real, deliberate scope reduction (not silently settled for) - revisit if HF's UI changes
+      or a CLI-based scoped-token flow is found later.
+    - 🔍 The new private dataset repo came back **public** from HF's own "Create dataset" flow
+      despite selecting Private at creation - `push` caught this itself (refuses to run against a
+      public repo, CLAUDE.md §7) rather than silently uploading CDSCO data publicly. Fixed with
+      one `update_repo_settings(private=True)` call; confirmed `repo_info().private is True`
+      before uploading anything.
+    - **Verified with a real push and a real restore:** `push` uploaded all **662 objects** (147
+      MB) in one commit to `harith935/drugwatch-raw-backup`. `verify` then downloaded all 662 back
+      into a fresh empty folder and re-hashed every one against its sidecar's SHA-256 - "no
+      problems found", and raw/'s own object count (662) matched the downloaded copy exactly.
+    - 4 new tests (`ingestion/tests/test_offsite.py`) on `check_folder` - the function the restore
+      test trusts - covering a good copy, changed bytes, a file missing its sidecar, and a
+      sidecar missing its file.
+    - Not yet automated: `push` is a command Harith runs by hand (documented in CLAUDE.md §10),
+      same shape as every other ingestion command. Whether to add it as an Airflow task on the
+      monthly pipeline is a separate decision, left open rather than made silently here.
 - [ ] **Step 9 — health checks, logs, uptime monitoring** - UptimeRobot on every public service
 - [ ] **Step 10 — final docs, demo video, public launch** (password off only once permission is recorded)
 

@@ -157,6 +157,8 @@ uv run --env-file ../.env python -m drugwatch_ingestion.sources.cdsco_pdf --list
 uv run --env-file ../.env python -m drugwatch_ingestion.sources.jan_aushadhi                 # this month's snapshot
 uv run --env-file ../.env python -m drugwatch_ingestion.manual_drop FILE --source ... --help  # browser downloads (ADR 0003)
 uv run --env-file ../.env python -m drugwatch_ingestion.inventory   # check raw/: sidecars + SHA-256 of every file (exit 1 = problem)
+uv run --env-file ../.env python -m drugwatch_ingestion.offsite push    # copy new raw/ objects to the private HF backup repo (Phase 12 step 8b)
+uv run --env-file ../.env python -m drugwatch_ingestion.offsite verify  # download the backup fresh and re-check every SHA-256 (the restore test)
 
 # Extraction (from extraction/, RustFS up)
 uv run --env-file ../.env python -m drugwatch_extraction.classify   # text vs scanned + layout family of every CDSCO PDF

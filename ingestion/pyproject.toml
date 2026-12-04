@@ -10,6 +10,7 @@ requires-python = ">=3.13" # same as .python-version, so local and CI run one Py
 # Runtime libraries: uv writes the exact resolved versions to uv.lock; these are only lower bounds.
 dependencies = [
     "boto3>=1.43.123", # S3 client for RustFS (path-style addressing, ADR 0002)
+    "huggingface-hub>=2.4.0,<2.5", # off-site copy of raw/ (ADR 0021); same version llm/ already vetted
     "requests>=2.34.2", # HTTP client; retries are our own loop in fetcher.py (see its docstring)
 ]
 
