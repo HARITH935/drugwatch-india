@@ -3980,7 +3980,43 @@ for a card).
         POST to the hook (`HTTP 201`) and confirmed a *real* deployment reached **"Ready"** for
         that exact commit a few minutes later - proving the hook survives the setting that broke
         it under "Ignored Build Step".
-- [ ] **Step 7 — Brevo** - a watchlist email and an Airflow failure email delivered to a real inbox
+- [x] **Step 7 — Brevo, live and verified** (2026-12-04)
+    - **No code changes needed.** Both Spring Boot (`application.yaml`'s `spring.mail.*`, read from
+      `SMTP_*`) and Airflow's `failure_email` (`AIRFLOW_CONN_SMTP_DEFAULT`, built from the same
+      `SMTP_*` by `config.smtp_connection`) were already pure env-var config - CLAUDE.md §8's
+      design held exactly as planned.
+    - Brevo: sender `harithharith935@gmail.com` verified, one SMTP key generated. The first key
+      Harith pasted into chat was treated as exposed and revoked unused; the real one was only
+      ever typed directly into `.env` and Render, never repeated back.
+    - 🐛 **Render blocks outbound port 587** (and 25) to stop its platform being used for spam - a
+      real `MailConnectException: Connection timed out` to `smtp-relay.brevo.com:587` from the live
+      service, not a credentials problem. Fixed with Brevo's documented fallback **port 2525**
+      (same STARTTLS flow); confirmed by the next send having no exception at all. `.env` and
+      `.env.example` both carry the reason as a comment so it isn't rediscovered.
+    - 🐛 **Found by reading the actual email, not by assumption**: the verification/login link read
+      `http://localhost:3100/login` in a production email - `SITE_URL` had never been set on
+      Render, so it fell back to the local-dev default baked into `application.yaml`. Added
+      `SITE_URL=https://drugwatch-india.vercel.app` to Render; the next email's link was correct.
+    - 🔍 **Found the SMTP vars had been added to the wrong Render service first** - a now-suspended
+      `drugwatch-api` (an earlier, abandoned deploy attempt from Nov 27) sitting alongside the real
+      live `drugwatch-api-latest`, same account, confusingly similar name. Caught because the
+      registration call kept succeeding (hit the live service) while no email ever arrived (its
+      env vars were on the dead one); re-added on the correct service.
+    - **Verified with real sends, not inferred from config:**
+      - Spring Boot path: a real `POST /api/v1/auth/register` to the live backend for
+        `harithharith935@gmail.com` delivered "Someone tried to register with your address" with a
+        correct `https://drugwatch-india.vercel.app/login` link - the exact `JavaMailSender` bean
+        `WatchlistNotifier.send()` also uses, so the shared transport is proven for both paths.
+      - Airflow path: `failure_email()` (the real production function, not a mock) called directly
+        with a fabricated context mimicking a task that exhausted its retries, env built by the
+        real `config.airflow_env()` - delivered `[DrugWatch] raw_inventory.verify_raw_checksums
+        failed after 4 tries` with the real HTML body. No DAG was made to actually fail: `raw/` is
+        never modified (CLAUDE.md §5), so manufacturing a real failure would have meant corrupting
+        it on purpose. Calling the callback directly tests the part this step is actually about -
+        the SMTP delivery - without that risk.
+      - Not separately exercised: `WatchlistNotifier.runOnce()`'s own query and a real due
+        notification row, which Phase 9/11 already proved against Mailpit locally and which no
+        code in this step touched.
 - [ ] **Step 8 — backups** - weekly encrypted `pg_dump` (GitHub Actions), `raw/` off-site copy,
       a restore into an empty database
 - [ ] **Step 9 — health checks, logs, uptime monitoring** - UptimeRobot on every public service
