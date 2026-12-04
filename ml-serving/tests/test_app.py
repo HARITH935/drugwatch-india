@@ -63,6 +63,14 @@ def test_rows_must_all_carry_the_same_features():
 # ------------------------------------------------------------------ the live service
 
 
+@pytest.fixture(autouse=True)
+def no_token_unless_a_test_sets_one(monkeypatch):
+    """`uv run --env-file ../.env pytest` loads the real RISK_API_TOKEN (in .env since Phase 12
+    step 2), which made every test that calls without a header fail with 401. The token is read
+    per request, so clearing it here and letting the auth tests set their own is enough."""
+    monkeypatch.delenv("RISK_API_TOKEN", raising=False)
+
+
 @pytest.fixture(scope="module")
 def client():
     from fastapi.testclient import TestClient
@@ -114,6 +122,16 @@ def test_health_answers_with_the_right_token(client, monkeypatch):
     monkeypatch.setenv("RISK_API_TOKEN", "the-real-secret")
     response = client.get("/health", headers={"Authorization": "Bearer the-real-secret"})
     assert response.status_code == 200
+
+
+@pytest.mark.integration
+def test_ping_needs_no_token_even_when_one_is_set(client, monkeypatch):
+    """Phase 12 step 9: UptimeRobot's free plan can't send Authorization, so /ping must stay
+    open even once RISK_API_TOKEN is set - unlike every other route."""
+    monkeypatch.setenv("RISK_API_TOKEN", "the-real-secret")
+    response = client.get("/ping")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
 
 
 @pytest.mark.integration

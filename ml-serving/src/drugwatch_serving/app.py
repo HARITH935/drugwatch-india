@@ -154,11 +154,22 @@ app = FastAPI(
     ),
     version="1.0.0",
     lifespan=lifespan,
-    dependencies=[Depends(require_token)],
 )
 
 
-@app.get("/health")
+@app.get("/ping")
+def ping() -> dict[str, str]:
+    """Bare liveness check: no token, no model details - just "is the process answering".
+
+    Phase 12 step 9: UptimeRobot's free plan cannot send the `Authorization` header `/health`
+    needs, so this exists purely for uptime monitoring and to generate the traffic that keeps a
+    sleeping Render free instance awake. It deliberately carries none of `/health`'s information
+    (model version, scores, limitations) - that stays behind the token.
+    """
+    return {"status": "ok"}
+
+
+@app.get("/health", dependencies=[Depends(require_token)])
 def health() -> dict[str, Any]:
     """Which model is answering, what it scored, and what is wrong with it.
 
@@ -175,7 +186,7 @@ def health() -> dict[str, Any]:
     }
 
 
-@app.post("/predict")
+@app.post("/predict", dependencies=[Depends(require_token)])
 def predict(request: Rows) -> dict[str, Any]:
     """Scores for a batch of manufacturer-months, answered from the ONNX model."""
     loaded = STATE["loaded"]
@@ -189,7 +200,7 @@ def predict(request: Rows) -> dict[str, Any]:
     }
 
 
-@app.post("/explain")
+@app.post("/explain", dependencies=[Depends(require_token)])
 def explain(request: SingleRow) -> dict[str, Any]:
     """One score with the features that moved it, in neutral wording.
 
