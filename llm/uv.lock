@@ -770,12 +770,14 @@ version = "0.1.0"
 source = { editable = "../ingestion" }
 dependencies = [
     { name = "boto3" },
+    { name = "huggingface-hub" },
     { name = "requests" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "boto3", specifier = ">=1.43.123" },
+    { name = "huggingface-hub", specifier = ">=2.4.0,<2.5" },
     { name = "requests", specifier = ">=2.34.2" },
 ]
 
