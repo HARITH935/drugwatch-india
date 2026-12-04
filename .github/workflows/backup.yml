@@ -1,0 +1,68 @@
+# Weekly encrypted backup of the production database (Phase 12 step 8, ADR 0021).
+#
+# Neon's own point-in-time restore window covers "I broke something an hour ago". This is the
+# independent, off-platform copy for the worse case: the Neon project is deleted, the account is
+# locked out, or Neon itself has an outage during a restore. Without this, that data (real user
+# accounts, watchlist subscriptions, notification history - none of it reproducible from raw/)
+# would simply be gone.
+#
+# pg_dump runs inside a `postgres:18` container rather than using the runner's preinstalled
+# client: a pg_dump client must be >= the server it talks to, and Neon runs Postgres 18
+# (confirmed live in Phase 12 step 4) while Ubuntu's own package is older.
+name: database backup
+
+on:
+  schedule:
+    # CDSCO publishes monthly, so weekly is comfortably ahead of how often the data actually
+    # changes. Sunday 03:00 UTC: outside anyone's working hours in India (08:30 IST).
+    - cron: "0 3 * * 0"
+  workflow_dispatch: {} # run it on demand - for testing this workflow, or before something risky
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # --no-owner --no-privileges: the dump will be restored under a different role on a fresh
+      # database (that's the whole point of the restore test), and GRANT/OWNER statements tied to
+      # Neon's specific role names would just fail there. --format=custom (not plain SQL) is what
+      # lets pg_restore rebuild things in dependency order instead of hitting a transaction abort.
+      - name: Dump the drugwatch database
+        env:
+          NEON_URL: ${{ secrets.NEON_DATABASE_URL_DIRECT }}
+        run: |
+          set -eu
+          if [ -z "${NEON_URL:-}" ]; then
+            echo "NEON_DATABASE_URL_DIRECT is not set - nothing to back up" >&2
+            exit 1
+          fi
+          docker run --rm postgres:18 \
+            pg_dump --format=custom --no-owner --no-privileges "$NEON_URL" \
+            > drugwatch.dump
+
+      # openssl is already on the runner. The dump never touches disk unencrypted outside this
+      # one step's lifetime, and the plaintext is deleted before the upload step runs.
+      - name: Encrypt the dump
+        env:
+          BACKUP_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          set -eu
+          if [ -z "${BACKUP_KEY:-}" ]; then
+            echo "BACKUP_ENCRYPTION_KEY is not set - refusing to upload an unencrypted dump" >&2
+            exit 1
+          fi
+          openssl enc -aes-256-cbc -pbkdf2 -salt \
+            -in drugwatch.dump -out drugwatch.dump.enc -pass env:BACKUP_KEY
+          rm drugwatch.dump
+
+      # 90 days: GitHub's own artifact storage, counted separately from the repo. Good enough for
+      # "the pipeline runs monthly" without needing a second off-platform storage account just
+      # for this - raw/ already has one (Hugging Face) for a different reason (its size).
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drugwatch-db-backup
+          path: drugwatch.dump.enc
+          retention-days: 90
