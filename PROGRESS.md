@@ -4017,8 +4017,29 @@ for a card).
       - Not separately exercised: `WatchlistNotifier.runOnce()`'s own query and a real due
         notification row, which Phase 9/11 already proved against Mailpit locally and which no
         code in this step touched.
-- [ ] **Step 8 — backups** - weekly encrypted `pg_dump` (GitHub Actions), `raw/` off-site copy,
-      a restore into an empty database
+- [x] **Step 8a — Postgres backup, live and a real restore proven** (2026-12-04)
+    - `.github/workflows/backup.yml`: weekly (Sunday 03:00 UTC) plus `workflow_dispatch`,
+      `pg_dump --format=custom` of the Neon `drugwatch` database inside a `postgres:18` container
+      (matching Neon's server version - a pg_dump client must be >= the server), encrypted with
+      `openssl enc -aes-256-cbc -pbkdf2`, kept as a 90-day GitHub Actions artifact. Secrets
+      `NEON_DATABASE_URL_DIRECT` and a freshly generated `BACKUP_ENCRYPTION_KEY` added to the repo
+      - the latter given to Harith once, in chat, since GitHub secrets cannot be read back after
+        being set; no other copy exists anywhere.
+    - 🐛 The first real run failed: `NEON_DATABASE_URL_DIRECT` was copied out of `.env` including
+      its surrounding single quotes (`'...'`, there so `. ./.env` survives `&`/`?` in the URL -
+      Phase 12 step 1a), which `pg_dump` then read as a literal character in the connection
+      string. Re-set without the quotes; the second run succeeded clean.
+    - **Restore proven, not assumed**: downloaded the real artifact, decrypted it with the real
+      key, and restored it into an **isolated throwaway `postgres:17` container** (not the local
+      dev database) - `app` (6 tables) and `gold` (17 tables) both came back, `gold.fact_nsq_sample`
+      held exactly **7,126 rows** (the known canonical count) and `app.users` held the one real
+      test account. Container and decrypted files removed immediately after.
+    - Production cleanup: the unverified test account from step 7's email verification
+      (`harithharith935@gmail.com`) was deleted from Neon afterward, same as step 5's precedent -
+      production is back to 0 users.
+- [ ] **Step 8b — `raw/` off-site copy** - a private Hugging Face dataset repo, synced from the Mac
+- [ ] **Step 8c** - a `raw/` restore proven the same way (download, decrypt if applicable, check
+      against the recorded SHA-256 inventory)
 - [ ] **Step 9 — health checks, logs, uptime monitoring** - UptimeRobot on every public service
 - [ ] **Step 10 — final docs, demo video, public launch** (password off only once permission is recorded)
 
