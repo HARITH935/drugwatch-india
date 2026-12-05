@@ -12,27 +12,16 @@ import {
   type WatchlistResult,
 } from "@/lib/backend";
 import { batches, formatAlertMonth, formatDate } from "@/lib/format";
-import { getAccessTokenIfFresh } from "@/lib/session";
+import { requireReader } from "@/lib/session";
 import { addWatchAction, removeWatchAction } from "@/lib/watchlist-actions";
 
 export default async function WatchlistPage({ searchParams }: PageProps<"/watchlist">) {
   const params = await searchParams;
   const error = firstValue(params.error);
 
-  // Read-only - never refreshes (see session.ts's own comment on why) - so a session idle for
-  // more than 15 minutes shows this instead of silently working. Adding or removing a watch
-  // below goes through a Server Action, which refreshes it transparently.
-  const token = await getAccessTokenIfFresh();
-  if (!token) {
-    return (
-      <Prompt title="Your watchlist">
-        <p>Log in to see the medicines you&apos;re watching.</p>
-        <Link href="/login" className="text-accent-foreground underline underline-offset-2">
-          Log in
-        </Link>
-      </Prompt>
-    );
-  }
+  // Like every page outside the public few, a confirmed reader only (ADR 0022) - and the alert
+  // emails this list drives only ever go to a confirmed address anyway.
+  const token = await requireReader();
 
   await connection(); // per-request: never cached in Next.js (ADR 0020)
   let watchlist: WatchlistResult | null = null;

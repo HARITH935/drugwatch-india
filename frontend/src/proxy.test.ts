@@ -1,104 +1,192 @@
+import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 
+import { type AuthTokens, BackendError } from "@/lib/backend";
+
+import { config, gate } from "./proxy";
+
 /**
- * The pre-launch lock's behaviour (Phase 12 step 5).
+ * The gate in front of every page (ADR 0022).
  *
- * Worth pinning rather than eyeballing: this is the only thing standing between CDSCO data and
- * anybody who finds the URL before permission is recorded (CLAUDE.md §7), and the two ways it
- * could fail are both silent. Letting everyone in looks exactly like a working site; letting
- * nobody in looks exactly like a broken deploy.
+ * Worth pinning rather than eyeballing: both ways it can fail are silent. Letting everyone in
+ * looks exactly like a working site; locking a confirmed reader out looks exactly like a broken
+ * deploy. And the renewal path decides whether a reader stays logged in at all.
  *
- * `isAuthorised` reads the password when the module is first imported, so each case re-imports
- * with its own environment rather than mutating a shared one.
+ * The backend's refresh call is passed in as a plain function rather than mocked with vi.mock:
+ * vitest 5's mocks reported a refresh that failed - which proxy() catches - as the test's own
+ * failure, and on later tests too. A hand-written stand-in has no such machinery to misbehave.
  */
 
-async function freshIsAuthorised(env: Record<string, string | undefined>) {
-  const previous = { ...process.env };
-  for (const [key, value] of Object.entries(env)) {
-    if (value === undefined) delete process.env[key];
-    else process.env[key] = value;
-  }
-  // A fresh module registry, so the constants above are evaluated against this environment.
-  const { resetModules } = await import("vitest").then((m) => ({
-    resetModules: m.vi.resetModules,
-  }));
-  resetModules();
-  const loaded = await import("./proxy");
-  process.env = previous;
-  return loaded.isAuthorised;
+/** A stand-in for the backend's refresh: answers with `outcome`, and counts its calls. */
+function backend(outcome: AuthTokens | BackendError | null = null) {
+  const calls: string[] = [];
+  const renew = async (refreshToken: string) => {
+    calls.push(refreshToken);
+    if (outcome instanceof BackendError) throw outcome;
+    if (outcome === null) throw new Error("this test expected no refresh at all");
+    return outcome;
+  };
+  return { calls, renew };
 }
 
-const basic = (user: string, password: string) => `Basic ${btoa(`${user}:${password}`)}`;
+/** A token shaped like AccessTokens.issue()'s: only exp and scope are ever read here. */
+function token({
+  verified,
+  expiresInSeconds = 900,
+}: {
+  verified: boolean;
+  expiresInSeconds?: number;
+}) {
+  const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const exp = Math.floor(Date.now() / 1000) + expiresInSeconds;
+  const scope = verified ? "ROLE_USER verified" : "ROLE_USER";
+  return `${part({ alg: "none" })}.${part({ sub: "1", exp, scope })}.signature`;
+}
 
-describe("the pre-launch password lock", () => {
-  it("lets everyone through when no password is configured", async () => {
-    // This is launch day, and also local dev and CI: without it the e2e suite would 401 on
-    // every page.
-    const isAuthorised = await freshIsAuthorised({ SITE_PASSWORD: undefined });
+function tokens(verified: boolean): AuthTokens {
+  return {
+    accessToken: token({ verified }),
+    refreshToken: "renewed-refresh",
+    expiresInSeconds: 900,
+    emailVerified: verified,
+  };
+}
 
-    expect(isAuthorised(null)).toBe(true);
+function request(path: string, cookies: Record<string, string> = {}) {
+  const cookie = Object.entries(cookies)
+    .map(([name, value]) => `${name}=${value}`)
+    .join("; ");
+  return new NextRequest(`http://localhost${path}`, { headers: cookie ? { cookie } : {} });
+}
+
+const passedThrough = (response: Response) => response.headers.get("x-middleware-next") === "1";
+
+describe("a stranger", () => {
+  it("is sent to log in, and back to the exact page afterwards", async () => {
+    const response = await gate(
+      request("/batches/search?drug=Zyntophil&batch=TB-1201"),
+      backend().renew,
+    );
+
+    expect(response.status).toBe(307);
+    const location = new URL(response.headers.get("location")!);
+    expect(location.pathname).toBe("/login");
+    expect(location.searchParams.get("next")).toBe("/batches/search?drug=Zyntophil&batch=TB-1201");
   });
 
-  it("refuses a request with no credentials once a password is set", async () => {
-    const isAuthorised = await freshIsAuthorised({ SITE_PASSWORD: "open-sesame" });
-
-    expect(isAuthorised(null)).toBe(false);
+  it("is stopped on every data page, not just one", async () => {
+    for (const path of [
+      "/drugs/search",
+      "/drugs/d1",
+      "/manufacturers/m1",
+      "/dashboards",
+      "/watchlist",
+    ]) {
+      const response = await gate(request(path), backend().renew);
+      expect(response.status, path).toBe(307);
+    }
   });
 
-  it("accepts the configured username and password", async () => {
-    const isAuthorised = await freshIsAuthorised({
-      SITE_PASSWORD: "open-sesame",
-      SITE_USERNAME: "reviewer",
-    });
-
-    expect(isAuthorised(basic("reviewer", "open-sesame"))).toBe(true);
+  it("gets a status, not a login page, from a route the page's JavaScript calls", async () => {
+    const response = await gate(request("/api/dashboards/states/guest-token"), backend().renew);
+    expect(response.status).toBe(401);
   });
 
-  it("refuses the right password under the wrong username", async () => {
-    const isAuthorised = await freshIsAuthorised({
-      SITE_PASSWORD: "open-sesame",
-      SITE_USERNAME: "reviewer",
-    });
+  it("may open the pages that explain the site and let them sign up", async () => {
+    const stub = backend();
+    for (const path of ["/", "/about", "/login", "/register", "/register/check-email", "/verify"]) {
+      expect(passedThrough(await gate(request(path), stub.renew)), path).toBe(true);
+    }
+    expect(stub.calls).toEqual([]); // no session, so nothing to renew
+  });
+});
 
-    expect(isAuthorised(basic("someone-else", "open-sesame"))).toBe(false);
+describe("a confirmed reader", () => {
+  it("goes straight through, with no renewal while the token is fresh", async () => {
+    const stub = backend();
+    const response = await gate(
+      request("/drugs/d1", { access_token: token({ verified: true }), refresh_token: "r" }),
+      stub.renew,
+    );
+
+    expect(passedThrough(response)).toBe(true);
+    expect(stub.calls).toEqual([]);
   });
 
-  it("refuses a wrong password", async () => {
-    const isAuthorised = await freshIsAuthorised({ SITE_PASSWORD: "open-sesame" });
+  it("is renewed when the 15-minute token has run out, and the page sees the new one", async () => {
+    const stub = backend(tokens(true));
+    const response = await gate(
+      request("/drugs/d1", {
+        access_token: token({ verified: true, expiresInSeconds: -60 }),
+        refresh_token: "old-refresh",
+      }),
+      stub.renew,
+    );
 
-    expect(isAuthorised(basic("drugwatch", "guess"))).toBe(false);
+    expect(stub.calls).toEqual(["old-refresh"]);
+    expect(passedThrough(response)).toBe(true);
+    // The browser keeps the new pair...
+    expect(response.cookies.get("refresh_token")?.value).toBe("renewed-refresh");
+    // ...and the page rendering THIS request reads it too, not the one just replaced.
+    expect(response.headers.get("x-middleware-request-cookie")).toContain("renewed-refresh");
+  });
+});
+
+describe("an account whose email is not confirmed", () => {
+  it("is sent to confirm it", async () => {
+    const response = await gate(
+      request("/drugs/d1", { access_token: token({ verified: false }), refresh_token: "r" }),
+      backend(tokens(false)).renew,
+    );
+
+    expect(response.status).toBe(307);
+    expect(new URL(response.headers.get("location")!).pathname).toBe("/confirm-email");
   });
 
-  it("refuses a password that is merely a prefix of the real one", async () => {
-    // The case a length check alone would wave through.
-    const isAuthorised = await freshIsAuthorised({ SITE_PASSWORD: "open-sesame" });
+  it("gets in as soon as it has confirmed, without logging out and in", async () => {
+    // The old token says "not verified"; the backend now says otherwise.
+    const response = await gate(
+      request("/drugs/d1", { access_token: token({ verified: false }), refresh_token: "r" }),
+      backend(tokens(true)).renew,
+    );
 
-    expect(isAuthorised(basic("drugwatch", "open"))).toBe(false);
+    expect(passedThrough(response)).toBe(true);
+  });
+});
+
+describe("a session that has ended", () => {
+  it("is forgotten when the backend says so", async () => {
+    const response = await gate(
+      request("/drugs/d1", { refresh_token: "revoked" }),
+      backend(new BackendError(401, "session ended")).renew,
+    );
+
+    expect(response.status).toBe(307);
+    // Deleting a cookie = setting it empty and already expired.
+    expect(response.cookies.get("refresh_token")?.value).toBe("");
   });
 
-  it("refuses the password with a trailing NUL appended", async () => {
-    // The case the length check actually earns its place on, found by deleting that check and
-    // watching every other test still pass. Out-of-range charCodeAt gives NaN, which coerces to 0
-    // in the XOR, so comparing "pw" against "pw\0" would otherwise come out equal and accept a
-    // guess that is not the password.
-    const isAuthorised = await freshIsAuthorised({ SITE_PASSWORD: "open-sesame" });
+  it("is kept when the backend is merely unreachable - asleep is not logged out", async () => {
+    const response = await gate(
+      request("/drugs/d1", { refresh_token: "still-good" }),
+      backend(new BackendError(null, "backend unreachable")).renew,
+    );
 
-    expect(isAuthorised(basic("drugwatch", "open-sesame\u0000"))).toBe(false);
+    expect(response.cookies.get("refresh_token")).toBeUndefined(); // untouched
   });
+});
 
-  it("keeps a password that contains colons intact", async () => {
-    // Basic auth joins user and password with a colon, so splitting on the last one - or on all
-    // of them - would corrupt a generated password that happens to contain one.
-    const isAuthorised = await freshIsAuthorised({ SITE_PASSWORD: "a:b:c" });
-
-    expect(isAuthorised(basic("drugwatch", "a:b:c"))).toBe(true);
-  });
-
-  it("refuses a malformed header rather than throwing", async () => {
-    const isAuthorised = await freshIsAuthorised({ SITE_PASSWORD: "open-sesame" });
-
-    expect(isAuthorised("Basic not-valid-base64!!")).toBe(false);
-    expect(isAuthorised("Bearer open-sesame")).toBe(false);
-    expect(isAuthorised(`Basic ${btoa("no-colon-here")}`)).toBe(false);
+describe("the matcher", () => {
+  it("skips the requests where a renewal could reuse one refresh token", () => {
+    // Two renewals with one refresh token look like theft to AuthService.refresh, which then
+    // logs the account out everywhere. Pinned because removing any of these breaks nothing
+    // visible until a real reader is logged out for no reason (e2e/login-wall.spec.ts catches
+    // the action case against the stub, which punishes reuse the same way).
+    expect(config.matcher[0].missing).toEqual([
+      { type: "header", key: "next-router-prefetch" },
+      { type: "header", key: "purpose", value: "prefetch" },
+      { type: "header", key: "next-action" },
+      { type: "header", key: "x-action-redirect" },
+    ]);
   });
 });

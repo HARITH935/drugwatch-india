@@ -37,10 +37,17 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
 
   return (
     <Prompt title="Email confirmed">
-      <p>Your address is confirmed. You can log in now.</p>
-      <Link href="/login" className="text-accent-foreground underline underline-offset-2">
-        Log in
-      </Link>
+      {/* Both links work whether or not this browser is signed in: proxy.ts renews a session
+          whose token predates the confirmation, so "Continue" shows the data straight away. */}
+      <p>Your address is confirmed. You can check batches and browse the alerts now.</p>
+      <p className="flex gap-4">
+        <Link href="/" className="text-accent-foreground underline underline-offset-2">
+          Continue
+        </Link>
+        <Link href="/login" className="text-accent-foreground underline underline-offset-2">
+          Log in
+        </Link>
+      </p>
     </Prompt>
   );
 }

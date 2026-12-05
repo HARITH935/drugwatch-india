@@ -66,6 +66,25 @@ a token for an unconfirmed address says nothing about who is reading.
 - The API stops being a public API. Its documentation stays public and now marks each data
   endpoint as needing a token.
 
+## How the website does it (step 4)
+
+- **`frontend/src/proxy.ts` is the gate** in front of every page: a stranger goes to `/login?next=…`
+  (and back to the same page afterwards), an unconfirmed account to `/confirm-email`, a confirmed
+  reader through. It also renews the session there, because a page render cannot set cookies in
+  Next.js 16 - and it renews when the token does not say `verified` yet, which is how a
+  confirmation takes effect without logging out and in.
+- **Each page checks again** (`requireReader()` in `session.ts`), as Next.js's docs advise: a
+  proxy matcher change can silently drop a page from it.
+- **Refresh tokens are single-use, and a reused one logs the account out everywhere**
+  (AuthService.refresh's theft response). So the proxy stays out of every request where its new
+  cookies might not reach the browser: link prefetches (parallel), form actions (they manage the
+  session themselves), and the page Next.js fetches internally after an action redirects (Next.js
+  drops that fetch's `Set-Cookie`). The last one was found by an e2e test, not by reading: an
+  unconfirmed account was logged out between two pages. The e2e stub now punishes reuse exactly as
+  the real backend does, so this class of bug fails the suite.
+- The batch-check form stays on the home page for everyone; a stranger who submits it logs in and
+  lands on the result.
+
 ## Alternatives rejected
 
 | Option | Why not |

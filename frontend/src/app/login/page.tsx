@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { safeNext } from "@/lib/access";
 import { loginAction } from "@/lib/auth-actions";
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -14,6 +15,8 @@ const ERROR_MESSAGES: Record<string, string> = {
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const params = await searchParams;
   const error = firstValue(params.error);
+  // Where proxy.ts stopped this visitor, so logging in takes them straight back there.
+  const next = safeNext(firstValue(params.next));
 
   return (
     <main className="mx-auto w-full max-w-sm flex-1 space-y-6 px-4 py-10">
@@ -22,6 +25,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       {error && <p role="status">{ERROR_MESSAGES[error] ?? ERROR_MESSAGES.invalid}</p>}
 
       <form action={loginAction} className="space-y-4">
+        <input type="hidden" name="next" value={next} />
         <div className="space-y-1">
           <label htmlFor="email" className="text-sm font-medium">
             Email

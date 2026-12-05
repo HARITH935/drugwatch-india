@@ -54,6 +54,11 @@ export async function backendGet<T>(path: string, extraHeaders: HeadersInit = {}
   return (await response.json()) as T;
 }
 
+/** `Authorization: Bearer <token>` - every data endpoint needs a confirmed reader's (ADR 0022). */
+function authHeaders(accessToken: string): HeadersInit {
+  return { authorization: `Bearer ${accessToken}` };
+}
+
 // --- response shapes, mirroring the Spring records they come from -----------------------------
 
 /** AlertService.ReportedMedicine */
@@ -72,6 +77,10 @@ export type LatestAlerts = {
   note: string; // the backend's own caveat: more findings usually means more testing
   disclaimer: string;
 };
+
+export function getLatestAlerts(accessToken: string): Promise<LatestAlerts> {
+  return backendGet<LatestAlerts>("/api/v1/alerts/latest", authHeaders(accessToken));
+}
 
 /** Finding.java. `manufacturerName` is null exactly when `spurious` is true (enforced server-side) -
  * render `nameOnPack`, never a manufacturer, for a spurious row. */
@@ -101,9 +110,13 @@ export type BatchSearchResult = {
   disclaimer: string;
 };
 
-export function searchBatch(drug: string, batch: string): Promise<BatchSearchResult> {
+export function searchBatch(
+  drug: string,
+  batch: string,
+  accessToken: string,
+): Promise<BatchSearchResult> {
   const query = new URLSearchParams({ drug, batch });
-  return backendGet<BatchSearchResult>(`/api/v1/batches/search?${query}`);
+  return backendGet<BatchSearchResult>(`/api/v1/batches/search?${query}`, authHeaders(accessToken));
 }
 
 /** DrugSummary.java */
@@ -135,13 +148,13 @@ export type DrugSearchResult = {
   disclaimer: string;
 };
 
-export function getDrug(id: string): Promise<DrugPage> {
-  return backendGet<DrugPage>(`/api/v1/drugs/${encodeURIComponent(id)}`);
+export function getDrug(id: string, accessToken: string): Promise<DrugPage> {
+  return backendGet<DrugPage>(`/api/v1/drugs/${encodeURIComponent(id)}`, authHeaders(accessToken));
 }
 
-export function searchDrugs(q: string, limit = 20): Promise<DrugSearchResult> {
+export function searchDrugs(q: string, accessToken: string, limit = 20): Promise<DrugSearchResult> {
   const query = new URLSearchParams({ q, limit: String(limit) });
-  return backendGet<DrugSearchResult>(`/api/v1/drugs/search?${query}`);
+  return backendGet<DrugSearchResult>(`/api/v1/drugs/search?${query}`, authHeaders(accessToken));
 }
 
 /** ManufacturerService.Manufacturer */
@@ -172,8 +185,11 @@ export type ManufacturerPage = {
   disclaimer: string;
 };
 
-export function getManufacturer(id: string): Promise<ManufacturerPage> {
-  return backendGet<ManufacturerPage>(`/api/v1/manufacturers/${encodeURIComponent(id)}`);
+export function getManufacturer(id: string, accessToken: string): Promise<ManufacturerPage> {
+  return backendGet<ManufacturerPage>(
+    `/api/v1/manufacturers/${encodeURIComponent(id)}`,
+    authHeaders(accessToken),
+  );
 }
 
 /** RiskService.RiskResult (GET /api/v1/manufacturers/{id}/risk).
@@ -195,8 +211,11 @@ export type RiskResult = {
   disclaimer: string;
 };
 
-export function getRiskScore(manufacturerId: string): Promise<RiskResult> {
-  return backendGet<RiskResult>(`/api/v1/manufacturers/${encodeURIComponent(manufacturerId)}/risk`);
+export function getRiskScore(manufacturerId: string, accessToken: string): Promise<RiskResult> {
+  return backendGet<RiskResult>(
+    `/api/v1/manufacturers/${encodeURIComponent(manufacturerId)}/risk`,
+    authHeaders(accessToken),
+  );
 }
 
 // --- auth (step 4) --------------------------------------------------------------------------
@@ -262,12 +281,8 @@ export function verifyEmailToken(token: string): Promise<void> {
 }
 
 // --- watchlist (step 5) ----------------------------------------------------------------------
-// The only authenticated reads/writes in this app: every call here needs a Bearer token, which
-// comes from the httpOnly cookie via session.ts, never from the browser.
-
-function authHeaders(accessToken: string): HeadersInit {
-  return { authorization: `Bearer ${accessToken}` };
-}
+// Like every data call above, these need a Bearer token, which comes from the httpOnly cookie via
+// session.ts, never from the browser.
 
 export async function backendDelete(path: string, accessToken: string): Promise<void> {
   let response: Response;
@@ -338,8 +353,8 @@ export function getNotificationHistory(accessToken: string): Promise<Notificatio
 }
 
 // --- dashboards (step 6) ---------------------------------------------------------------------
-// Public, like the backend endpoints they wrap - the embedded charts show the same CDSCO data
-// every visitor already sees elsewhere on the site, so none of this needs a logged-in session.
+// A confirmed reader's token, like everything else: a guest token opens a window onto the CDSCO
+// data, so since ADR 0022 the backend mints one only for such a reader.
 
 /** DashboardController.available()'s shape. Keys only - the Superset UUIDs stay out of this
  * response on purpose (GuestTokenTest.the_published_list_carries_keys_and_never_uuids). */
@@ -347,8 +362,8 @@ export type DashboardList = {
   dashboards: string[];
 };
 
-export function getDashboardKeys(): Promise<DashboardList> {
-  return backendGet<DashboardList>("/api/v1/dashboards");
+export function getDashboardKeys(accessToken: string): Promise<DashboardList> {
+  return backendGet<DashboardList>("/api/v1/dashboards", authHeaders(accessToken));
 }
 
 /** GuestTokenService.GuestToken. `dashboardId` is Superset's own UUID for this dashboard - see
@@ -360,6 +375,10 @@ export type GuestToken = {
   expiresInSeconds: number;
 };
 
-export function mintGuestToken(key: string): Promise<GuestToken> {
-  return backendPost<GuestToken>(`/api/v1/dashboards/${encodeURIComponent(key)}/guest-token`, {});
+export function mintGuestToken(key: string, accessToken: string): Promise<GuestToken> {
+  return backendPost<GuestToken>(
+    `/api/v1/dashboards/${encodeURIComponent(key)}/guest-token`,
+    {},
+    authHeaders(accessToken),
+  );
 }

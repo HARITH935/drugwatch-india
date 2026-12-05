@@ -1,4 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+
+// The site header, where the session state shows. Scoped because since ADR 0022 the signed-out
+// home page has a "log in" link of its own, in the prompt to create an account.
+const headerOf = (page: Page) => page.getByRole("banner");
 
 // Credentials the stub backend accepts - see e2e/stub-backend.mjs's TEST_ACCOUNT.
 const EMAIL = "sentinel@example.com";
@@ -15,6 +19,7 @@ test("registering shows the same message regardless of what happened", async ({ 
 });
 
 test("logging in with the wrong password shows a generic error", async ({ page }) => {
+  const header = headerOf(page);
   await page.goto("/login");
   await page.getByLabel("Email").fill(EMAIL);
   await page.getByLabel("Password").fill("not-the-right-password");
@@ -23,10 +28,11 @@ test("logging in with the wrong password shows a generic error", async ({ page }
   await expect(page).toHaveURL(/\/login\?error=invalid$/);
   await expect(page.getByText("Email or password is not correct.")).toBeVisible();
   // Still logged out: the header offers to log in, not to log out.
-  await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
+  await expect(header.getByRole("link", { name: "Log in" })).toBeVisible();
 });
 
 test("logging in, then out, round-trips the header's session state", async ({ page }) => {
+  const header = headerOf(page);
   await page.goto("/login");
   await page.getByLabel("Email").fill(EMAIL);
   await page.getByLabel("Password").fill(PASSWORD);
@@ -34,7 +40,7 @@ test("logging in, then out, round-trips the header's session state", async ({ pa
 
   await expect(page).toHaveURL("/");
   await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Log in" })).toHaveCount(0);
+  await expect(header.getByRole("link", { name: "Log in" })).toHaveCount(0);
 
   // A page navigation while still logged in keeps showing the logged-in header - the session
   // lives in a cookie, not in client-side state that a fresh page load would lose.
@@ -43,7 +49,7 @@ test("logging in, then out, round-trips the header's session state", async ({ pa
 
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
+  await expect(header.getByRole("link", { name: "Log in" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Log out" })).toHaveCount(0);
 });
 

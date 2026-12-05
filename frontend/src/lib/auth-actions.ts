@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 
+import { safeNext } from "@/lib/access";
 import { BackendError, loginAccount, logoutSession, registerAccount } from "@/lib/backend";
 import { clearSessionCookies, getRefreshToken, setSessionCookies } from "@/lib/session";
 
@@ -14,7 +15,7 @@ import { clearSessionCookies, getRefreshToken, setSessionCookies } from "@/lib/s
 function redirectOnError(path: string, error: unknown): never {
   if (error instanceof BackendError) {
     const kind = error.status === 400 || error.status === 401 ? "invalid" : "unavailable";
-    redirect(`${path}?error=${kind}`);
+    redirect(`${path}${path.includes("?") ? "&" : "?"}error=${kind}`);
   }
   throw error;
 }
@@ -36,15 +37,18 @@ export async function registerAction(formData: FormData): Promise<void> {
 export async function loginAction(formData: FormData): Promise<void> {
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
+  // Checked again here, not trusted from the form: anyone can post any value to this action.
+  const next = safeNext(formData.get("next"));
 
   let tokens;
   try {
     tokens = await loginAccount(email, password);
   } catch (error) {
-    redirectOnError("/login", error);
+    redirectOnError(next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`, error);
   }
   await setSessionCookies(tokens);
-  redirect("/");
+  // An unconfirmed account is sent on to /confirm-email by proxy.ts when it gets there.
+  redirect(next);
 }
 
 export async function logoutAction(): Promise<void> {

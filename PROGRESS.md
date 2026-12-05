@@ -4125,6 +4125,25 @@ for a card).
         its CSRF token on Public's grant. Now granted to `GuestTokenIssuer` directly. Without the
         test the live website's dashboards would have gone blank. The live API (old code) still
         mints tokens after the change - checked.
+    - ✅ **4 Website login wall** (not deployed yet): `proxy.ts` replaces the shared password with
+      ADR 0022's gate - stranger -> `/login?next=` and back, unconfirmed -> `/confirm-email`,
+      confirmed reader through; every data page and the guest-token route check again with
+      `requireReader()`. Home explains the site and keeps the batch form for everyone.
+      - Unit 69/69 (proxy, `safeNext` open-redirect cases, `isVerified`); e2e **132/132** against
+        the stub (twice running; one slower run had 3 timing failures that passed on re-run).
+      - **Against the real branch backend + Mailpit**, a brand-new account, 12/12: stranger sees no
+        data and gets no dashboard token (401); registered-but-unconfirmed is sent to confirm,
+        and stays signed in across repeated renewals; the real email's link confirms it;
+        "Continue" shows the alerts **without logging in again**; logout closes it again. The
+        backend logged no refresh-token reuse.
+      - **Found by testing:** after a form action redirects, Next.js fetches the next page
+        internally and drops that fetch's `Set-Cookie`, so a renewal there was lost and the
+        browser re-sent a used refresh token - which the real backend treats as theft. The proxy
+        now skips actions and that internal fetch; the e2e stub punishes reuse like AuthService.
+      - `jwt.ts` decodes with `atob`/`TextDecoder`, not `Buffer`, so the proxy needs no Node API.
+      - Left for step 5: `production.spec.ts` + `playwright.config.ts` still speak the old
+        shared password (they need a real confirmed account to test the live site), and
+        `SITE_PASSWORD` is still set on Vercel (now unused by the code).
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.

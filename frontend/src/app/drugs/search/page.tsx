@@ -5,8 +5,10 @@ import { DrugSearchForm } from "@/components/DrugSearchForm";
 import { Badge } from "@/components/ui/Badge";
 import { BackendError, searchDrugs } from "@/lib/backend";
 import { batches } from "@/lib/format";
+import { requireReader } from "@/lib/session";
 
 export default async function DrugSearchPage({ searchParams }: PageProps<"/drugs/search">) {
+  const token = await requireReader(); // ADR 0022: a confirmed reader only
   const params = await searchParams;
   const q = firstValue(params.q);
 
@@ -23,7 +25,7 @@ export default async function DrugSearchPage({ searchParams }: PageProps<"/drugs
   let results;
   let error: BackendError | null = null;
   try {
-    results = await searchDrugs(q);
+    results = await searchDrugs(q, token);
   } catch (caught) {
     if (!(caught instanceof BackendError)) throw caught;
     error = caught;

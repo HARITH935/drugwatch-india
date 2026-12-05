@@ -4,10 +4,12 @@ import { connection } from "next/server";
 import { BatchResult } from "@/components/BatchResult";
 import { BackendError, searchBatch, type BatchSearchResult } from "@/lib/backend";
 import { fieldLabel } from "@/lib/format";
+import { requireReader } from "@/lib/session";
 
 export default async function BatchSearchResultPage({
   searchParams,
 }: PageProps<"/batches/search">) {
+  const token = await requireReader(); // ADR 0022: a confirmed reader only
   const params = await searchParams;
   const drug = firstValue(params.drug);
   const batch = firstValue(params.batch);
@@ -29,7 +31,7 @@ export default async function BatchSearchResultPage({
   let result: BatchSearchResult | null = null;
   let error: BackendError | null = null;
   try {
-    result = await searchBatch(drug, batch);
+    result = await searchBatch(drug, batch, token);
   } catch (caught) {
     if (!(caught instanceof BackendError)) throw caught;
     error = caught;
