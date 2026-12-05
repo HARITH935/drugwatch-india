@@ -4105,7 +4105,26 @@ for a card).
     - ⏳ **Open:** the monitor's 24-hour uptime fell from 94% to 91.6% between two readings, which
       the first cold start alone does not explain. Every check of mine since has been fast; the
       monitor's incident list will say whether anything else went down.
-- [ ] **Step 10 — final docs, demo video, public launch** (password off only once permission is recorded)
+- [ ] **Step 10 — final docs, demo video, public launch** (ADR 0022: a confirmed-email login replaces the shared password)
+    - 🔄 **In progress on branch `login-required`** (main deploys, so nothing merges until the
+      website side is done). Plan: 1 ADR 0022 + CLAUDE.md §7 · 2 lock the API · 3 lock Superset ·
+      4 the website's login wall · 5 stranger test on all three addresses, then drop SITE_PASSWORD.
+    - ✅ **Found first:** the shared password only ever locked the website's pages. Since go-live
+      the API answered `GET /api/v1/alerts/latest` (330 findings) and Superset listed all four
+      dashboards to anonymous requests. Steps 3-5 had checked the website, not the services behind it.
+    - ✅ **1-2 API** (`0655d01`): tokens carry a `verified` scope once the email is confirmed; every
+      data endpoint and the guest-token endpoint need it. Stranger 401, unconfirmed 403, confirmed
+      200, proven end to end in `AuthHttpTest`. 218 tests pass. Not deployed yet.
+    - ✅ **3 Superset - live now:** Public role emptied; `EmbeddedViewer` holds its own list (the 25
+      permissions moved, unchanged). `public_access_test.py` rewritten to test both halves and
+      `--render` for production. It failed 13/31 against live Superset before the change, 0 after:
+      a stranger gets 401/302 on every dashboard, chart, query and dataset; a guest token opens
+      its one dashboard, runs a query, saves filters, and is refused any other dashboard.
+      - **Caught by testing before merging:** emptying Public broke guest-token minting. Flask-
+        AppBuilder lets *every* user do what Public may, and the service account had been fetching
+        its CSRF token on Public's grant. Now granted to `GuestTokenIssuer` directly. Without the
+        test the live website's dashboards would have gone blank. The live API (old code) still
+        mints tokens after the change - checked.
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
@@ -4463,3 +4482,5 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-11-27 | Step 4: Render's builders get HTTP 429 from Maven Central, so the API is built by CI and Render runs the prebuilt image - which is also ADR 0021's own "tests pass -> deploy" gate, arriving a step early | `.github/workflows/lint.yml` |
 | 2026-11-27 | Production found three faults local dev structurally cannot: Render gzips JSON (Java does not decompress), Superset's CSRF needs a `Referer` that only a browser sends, and timeouts tuned for a sibling container (10 ms) against the internet (~1s TLS). Two of them would have been invisible behind "no score today" | `RiskClient.java`, `GuestTokenService.java` |
 | 2026-11-27 | A silent failure is worse than a loud one: two Superset init runs hung at 0% CPU with no error (Linux probes a quiet socket only after 2 hours). Adding `pool_pre_ping` + TCP keepalives did not fix the cause, it **made the cause sayable** - the next run named a DNS failure inside the container, from a `docker run` missing `--network drugwatch_default`. Fix the silence first, then the bug | `superset_config.py` |
+| 2026-12-05 | Login with a confirmed email replaces both the shared password and the wait for CDSCO's permission; the permission request stays open (not a licence) | ADR 0022 |
+| 2026-12-05 | Superset's Public role is empty: Flask-AppBuilder applies Public's grants to every user, so it is not a "strangers only" role - anything granted there is granted to all | `configure_public_role.py`, `configure_embedding.py` |

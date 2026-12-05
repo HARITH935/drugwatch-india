@@ -31,7 +31,7 @@ Four things this dashboard refuses to do:
 Run from the repo root, with the stack up and `.env` loaded:
     set -a && . ./.env && set +a && python3 infra/superset/build_drug_class_dashboard.py
 
-Idempotent. **After it runs, re-run configure_public_role.py**: it registers new datasets, and
+Idempotent. **After it runs, re-run configure_embedding.py**: it registers new datasets, and
 Superset's dataset and chart list APIs filter by `datasource_access`, so an ungranted dataset is
 invisible even to an admin.
 """

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Provision the PRODUCTION Superset (Phase 12 step 3, ADR 0021): register gold, import the
-# dashboards, and build the public and embedding roles.
+# dashboards, empty the anonymous Public role and build the embedding role (ADR 0022).
 #
 # Why this script exists at all. The four scripts it wraps - register_gold_database.sh,
 # import_assets.sh, configure_public_role.py, configure_embedding.py - all reach their Superset
@@ -156,7 +156,7 @@ fi
 echo "==> re-asserting '$DATABASE_NAME' -> Neon"
 register_gold /tmp/drugwatch-register.log
 
-echo "==> configuring the anonymous (Public) role"
+echo "==> emptying the anonymous (Public) role: no login, no dashboards (ADR 0022)"
 docker exec -i "$CONTAINER" python - < infra/superset/configure_public_role.py
 
 echo "==> configuring embedding (EmbeddedViewer role + the guest-token service account)"
@@ -186,4 +186,4 @@ esac
 echo
 echo "done. Verify against the live service, not this container:"
 echo "  SUPERSET_URL=<render url> python3 infra/superset/verify_charts.py"
-echo "  SUPERSET_URL=<render url> python3 infra/superset/public_access_test.py"
+echo "  python3 infra/superset/public_access_test.py --render"
