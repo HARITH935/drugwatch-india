@@ -4066,7 +4066,45 @@ for a card).
     - Not yet automated: `push` is a command Harith runs by hand (documented in CLAUDE.md §10),
       same shape as every other ingestion command. Whether to add it as an Airflow task on the
       monthly pipeline is a separate decision, left open rather than made silently here.
-- [ ] **Step 9 — health checks, logs, uptime monitoring** - UptimeRobot on every public service
+- [x] **Step 9 — health checks, logs, uptime monitoring** (2026-12-05; one open item below)
+    - **Every public service's health endpoint checked live:** API `/actuator/health` 200; Superset
+      `/health` 200; risk `/health` 401 without the token and 200 with it (real model version);
+      website 401 (the password lock, as intended).
+    - **New `/ping` on the risk service** - no token, no model details, `{"status": "ok"}`.
+      UptimeRobot's free plan appears not to send custom headers or Basic Auth (its own blog
+      announced custom headers as a Pro feature; current pricing page ambiguous), so a monitor
+      could never pass `/health`'s token. The token check moved from app-level to each of
+      `/health`, `/predict`, `/explain`, so those are unchanged; a test proves `/ping` stays open
+      with `RISK_API_TOKEN` set. Live: `/ping` 200, `/health` still 401.
+    - 🔍 **The 750-hour pool decides what can be kept awake.** All three Render services share 750
+      free hours/month (ADR 0021 amendment), and a 5-minute monitor keeps a service awake 24/7
+      (~744 h/month each) - all three would need ~2,230 h and Render would suspend them mid-month.
+      **Harith's call: keep only the backend API awake** (the batch checker depends on it). The
+      risk service and Superset sleep and cold-start; both already degrade gracefully (score
+      "temporarily unavailable", dashboards slow). Consequence: no monitor uses `/ping` today.
+      ⚠️ **Revisit at step 10:** real visitors waking the other two will use the ~6 h left over.
+    - **UptimeRobot:** one HTTP(s) monitor, `DrugWatch API`, `/actuator/health`, every 5 minutes,
+      alerting Harith by email. **Proven to keep it awake:** a 139 s cold start before the monitor
+      existed; then, after **seven hours with no traffic from me**, 0.39 s - while the two services
+      it does not watch cold-started at 108 s (risk) and 69 s (Superset) in the same check.
+    - **Website monitor deferred to step 10:** the password lock answers 401, which a free monitor
+      would report as "down" until launch removes the lock.
+    - **Where logs live** (no cross-platform aggregation at ₹0 - each platform keeps its own):
+      Render's per-service **Logs** tab (7-day retention, as Render's own page states); Vercel's
+      deployment and runtime logs; Neon's console; GitHub Actions run logs for CI, deploys and
+      backups; and the pipeline's run log in `ops.pipeline_run` / `ops.pipeline_task` on the Mac.
+    - 🐛 **Two CI problems found on the way, both mine:**
+      - `93e1560` (step 8b) went red: adding `huggingface-hub` to `ingestion/` made the
+        `extraction`, `orchestration` and `llm` lockfiles stale (all three depend on `ingestion`).
+        I did not check CI after that push. Re-locked - additions only, no version changed - and
+        CI is green again, deploy included.
+      - `uv run --env-file ../.env pytest` in `ml-serving/` failed 9 tests **before this step's
+        change too** (verified by stashing it): `.env` has held `RISK_API_TOKEN` since step 2, so
+        every call without a header got 401. CI never sets it, so CI stayed green. Tests now start
+        with the token unset; 49 pass under the documented command.
+    - ⏳ **Open:** the monitor's 24-hour uptime fell from 94% to 91.6% between two readings, which
+      the first cold start alone does not explain. Every check of mine since has been fast; the
+      monitor's incident list will say whether anything else went down.
 - [ ] **Step 10 — final docs, demo video, public launch** (password off only once permission is recorded)
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
