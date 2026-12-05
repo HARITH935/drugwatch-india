@@ -8,6 +8,7 @@ import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTe
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.jdbc.Sql;
@@ -34,6 +35,9 @@ class AuthHttpTest {
 
     @MockitoBean
     JavaMailSender mail;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     private void register(String email, String password) {
         client.post()
@@ -62,10 +66,30 @@ class AuthHttpTest {
     // ------------------------------------------------------------------ the public surface
 
     @Test
-    void the_public_data_needs_no_account() {
-        // This is a public-interest site. The batch checker must work for somebody who will never
-        // register, and that is a product decision the filter chain has to reflect.
-        client.get().uri("/api/v1/alerts/latest").exchange().expectStatus().isOk();
+    void the_data_needs_an_account_with_a_confirmed_email() {
+        // ADR 0022 reversed the original "public data needs no account": a stranger is refused,
+        // and so is an account whose email nobody has confirmed - anyone can register with an
+        // invented address, so that token proves nothing about who is reading.
+        client.get().uri("/api/v1/alerts/latest").exchange().expectStatus().isUnauthorized();
+
+        register("reader@example.com", "a-long-enough-password");
+        String unconfirmed = loginAndGetAccessToken("reader@example.com", "a-long-enough-password");
+        client.get()
+                .uri("/api/v1/alerts/latest")
+                .header("Authorization", "Bearer " + unconfirmed)
+                .exchange()
+                .expectStatus()
+                .isForbidden();
+
+        // Confirming takes effect at the next login (the flag is inside the 15-minute token).
+        jdbc.update("UPDATE app.users SET email_verified = true WHERE email = ?", "reader@example.com");
+        String confirmed = loginAndGetAccessToken("reader@example.com", "a-long-enough-password");
+        client.get()
+                .uri("/api/v1/alerts/latest")
+                .header("Authorization", "Bearer " + confirmed)
+                .exchange()
+                .expectStatus()
+                .isOk();
     }
 
     @Test

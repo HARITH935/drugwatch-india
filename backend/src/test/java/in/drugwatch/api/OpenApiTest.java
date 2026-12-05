@@ -117,18 +117,27 @@ class OpenApiTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void the_bearer_token_is_declared_but_not_demanded_of_the_public_endpoints() {
+    void the_data_says_it_needs_a_token_and_signing_up_does_not() {
         var document = document();
         var schemes = (Map<String, Object>) ((Map<String, Object>) document.get("components")).get("securitySchemes");
         assertThat(schemes).containsKey("bearer-token");
 
-        // A global security requirement would label the batch checker as needing an account, which
-        // is the opposite of what this API is for.
+        // Not global: registering and logging in happen before there is a token, so a global
+        // requirement would document the way in as locked. Per endpoint instead (ADR 0022).
         assertThat(document).doesNotContainKey("security");
 
         var paths = (Map<String, Object>) document.get("paths");
-        var batchSearch = (Map<String, Object>) paths.get("/api/v1/batches/search");
-        assertThat((Map<String, Object>) batchSearch.get("get")).doesNotContainKey("security");
+        for (String data : List.of(
+                "/api/v1/batches/search",
+                "/api/v1/drugs/search",
+                "/api/v1/manufacturers/{id}",
+                "/api/v1/alerts/latest",
+                "/api/v1/dashboards")) {
+            var operation = (Map<String, Object>) ((Map<String, Object>) paths.get(data)).get("get");
+            assertThat(operation).as(data).containsKey("security");
+        }
+        var register = (Map<String, Object>) paths.get("/api/v1/auth/register");
+        assertThat((Map<String, Object>) register.get("post")).doesNotContainKey("security");
     }
 
     @Test

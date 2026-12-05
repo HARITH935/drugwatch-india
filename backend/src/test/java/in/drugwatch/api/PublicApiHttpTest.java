@@ -1,5 +1,7 @@
 package in.drugwatch.api;
 
+import in.drugwatch.api.auth.domain.AccessTokens;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
@@ -23,6 +25,20 @@ class PublicApiHttpTest {
 
     @Autowired
     RestTestClient client;
+
+    @Autowired
+    AccessTokens tokens;
+
+    // The injected bean itself carries no token; `client` below is a copy that does.
+    @Autowired
+    RestTestClient anonymous;
+
+    @BeforeEach
+    void asAVerifiedReader() {
+        client = client.mutate()
+                .defaultHeader("Authorization", TestTokens.verifiedReader(tokens))
+                .build();
+    }
 
     @Test
     void the_batch_checker_answers_over_http() {
@@ -157,9 +173,8 @@ class PublicApiHttpTest {
         // reference" - which hides real errors and tells anyone probing that the path they
         // guessed did something.
         //
-        // The path is under /api/v1/alerts/**, which the filter chain permits, because a path
-        // outside every permitted prefix is refused with 401 before routing - so only a public
-        // prefix can reach the 404 this is about.
+        // The path is under /api/v1/alerts/**, a prefix the filter chain lets a confirmed reader
+        // through, so the request reaches routing and the 404 this is about.
         client.get()
                 .uri("/api/v1/alerts/no-such-thing")
                 .exchange()
@@ -173,8 +188,10 @@ class PublicApiHttpTest {
     @Test
     void a_path_outside_every_public_prefix_is_refused_before_routing() {
         // Deny by default: an endpoint added later is closed until somebody opens it, and the
-        // path space is not enumerable by watching 404s and 401s.
-        client.get()
+        // path space is not enumerable by watching 404s and 401s. Asked as a stranger: a signed-in
+        // reader is past authentication, so for them an unknown path is an honest 404.
+        anonymous
+                .get()
                 .uri("/api/v1/there-is-no-such-thing")
                 .exchange()
                 .expectStatus()

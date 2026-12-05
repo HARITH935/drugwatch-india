@@ -2,6 +2,7 @@ package in.drugwatch.api.drugs.api;
 
 import in.drugwatch.api.drugs.domain.DrugService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -14,8 +15,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Plan §10: {@code GET /api/v1/drugs/{id}} and {@code GET /api/v1/drugs/search}. */
+/** Plan §10: {@code GET /api/v1/drugs/{id}} and {@code GET /api/v1/drugs/search}. Needs a confirmed email (ADR 0022). */
 @RestController
+@SecurityRequirement(name = "bearer-token")
 @Tag(name = "Drugs", description = "One medicine: its alert history, and the search that finds it")
 @RequestMapping("/api/v1/drugs")
 @Validated

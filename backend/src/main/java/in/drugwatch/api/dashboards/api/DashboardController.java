@@ -2,6 +2,7 @@ package in.drugwatch.api.dashboards.api;
 
 import in.drugwatch.api.dashboards.domain.GuestTokenService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -14,8 +15,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Plan §10: {@code POST /api/v1/dashboards/{key}/guest-token}, public and rate-limited. */
+/**
+ * Plan §10: {@code POST /api/v1/dashboards/{key}/guest-token}, rate-limited. Was public; now needs
+ * a confirmed email (ADR 0022), since a guest token opens a window onto the same CDSCO data.
+ */
 @RestController
+@SecurityRequirement(name = "bearer-token")
 @Tag(name = "Embedded dashboards", description = "Short-lived tokens for the Superset dashboards")
 @RequestMapping("/api/v1/dashboards")
 @Validated

@@ -95,7 +95,9 @@ Boot API, and a Next.js website. Its main feature is the batch checker: *"Is my 
 - **Anonymous-visitor rule (ADR 0003):** automate only what a logged-out browser does on its own (public pages,
   files, open JSON, guest tokens issued to every visitor). Never copy request-signing/anti-bot code, call admin
   endpoints, or disguise the client to get past a block. Blocked sources use a manual browser download instead.
-- CDSCO and Jan Aushadhi data is not published on the live site until permission is recorded in `docs/permissions.md`.
+- CDSCO and Jan Aushadhi data is shown on the live site **only to signed-in users with a confirmed email**,
+  on every address that serves it (website, API, Superset) - ADR 0022. The permission request in
+  `docs/permissions.md` is still open; a login wall is not a licence.
 
 ---
 
