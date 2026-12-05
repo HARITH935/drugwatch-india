@@ -1,4 +1,4 @@
-"""Check what a stranger can do on this Superset (nothing), and what a guest token can do (one dashboard).
+"""What a stranger can do on this Superset (nothing), and what a guest token can (one dashboard).
 
 ADR 0022 made every read of the CDSCO data need an account with a confirmed email. On Superset that
 means two claims, and this tests both against a running instance:
@@ -60,9 +60,7 @@ class NoRedirects(urllib.request.HTTPRedirectHandler):
 
 def client() -> urllib.request.OpenerDirector:
     """A browser that has never logged in: its own cookie jar, no Authorization header."""
-    return urllib.request.build_opener(
-        urllib.request.HTTPCookieProcessor(CookieJar()), NoRedirects
-    )
+    return urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()), NoRedirects)
 
 
 def call(
@@ -104,7 +102,9 @@ def login(opener: urllib.request.OpenerDirector, user: str, password: str) -> di
 def saved_query(chart_id: int) -> dict:
     """A chart's saved query context, read as the admin (a guest cannot fetch it directly)."""
     admin = client()
-    headers = login(admin, setting("SUPERSET_ADMIN_USERNAME", "admin"), setting("SUPERSET_ADMIN_PASSWORD"))
+    headers = login(
+        admin, setting("SUPERSET_ADMIN_USERNAME", "admin"), setting("SUPERSET_ADMIN_PASSWORD")
+    )
     status, body = call(admin, "GET", f"/api/v1/chart/{chart_id}", headers=headers)
     if status != 200:
         raise SystemExit(f"admin could not read chart {chart_id}: HTTP {status}")
@@ -129,7 +129,9 @@ def main() -> int:
     print("== a guest token (what the website gets for a confirmed reader) ==")
     issuer = client()
     issuer_headers = login(
-        issuer, setting("SUPERSET_EMBED_USERNAME", "embed_service"), setting("SUPERSET_EMBED_PASSWORD")
+        issuer,
+        setting("SUPERSET_EMBED_USERNAME", "embed_service"),
+        setting("SUPERSET_EMBED_PASSWORD"),
     )
     status, body = call(
         issuer,
@@ -157,7 +159,9 @@ def main() -> int:
     expect(f"open the {GUEST_DASHBOARD} dashboard", True, status)
     dashboard_id = json.loads(body)["result"]["id"] if status == 200 else 1
 
-    status, body = call(guest_client, "GET", f"/api/v1/dashboard/{GUEST_DASHBOARD}/charts", headers=guest)
+    status, body = call(
+        guest_client, "GET", f"/api/v1/dashboard/{GUEST_DASHBOARD}/charts", headers=guest
+    )
     expect("list its charts", True, status)
     chart_id = json.loads(body)["result"][0]["id"] if status == 200 else None
 
@@ -166,13 +170,19 @@ def main() -> int:
         query = saved_query(chart_id)
         # The embedded page names the dashboard and chart in every query; that is how Superset
         # decides a guest may run it.
-        query["form_data"] = {**query.get("form_data", {}), "dashboardId": dashboard_id, "slice_id": chart_id}
+        query["form_data"] = {
+            **query.get("form_data", {}),
+            "dashboardId": dashboard_id,
+            "slice_id": chart_id,
+        }
         status, body = call(guest_client, "POST", "/api/v1/chart/data", query, guest)
         rows = f"{json.loads(body)['result'][0].get('rowcount', 0)} rows" if status == 200 else ""
         expect("run a chart's query (the charts fill with data)", True, status, rows)
 
     status, body = call(guest_client, "GET", "/api/v1/security/csrf_token/", headers=guest)
-    guest_csrf = {**guest, "X-CSRFToken": json.loads(body)["result"], "Referer": BASE_URL} if status == 200 else guest
+    guest_csrf = guest
+    if status == 200:
+        guest_csrf = {**guest, "X-CSRFToken": json.loads(body)["result"], "Referer": BASE_URL}
     status, _ = call(
         guest_client,
         "POST",
@@ -229,7 +239,9 @@ def main() -> int:
     expect("save filter state", False, status)
     status, _ = call(stranger, "POST", "/api/v1/chart/", {"slice_name": "anonymous was here"}, csrf)
     expect("create a chart", False, status)
-    status, _ = call(stranger, "PUT", f"/api/v1/dashboard/{dashboard_id}", {"dashboard_title": "defaced"}, csrf)
+    status, _ = call(
+        stranger, "PUT", f"/api/v1/dashboard/{dashboard_id}", {"dashboard_title": "defaced"}, csrf
+    )
     expect("rename a dashboard", False, status)
     status, _ = call(
         stranger,
