@@ -23,9 +23,11 @@ import org.springframework.web.client.RestClient;
  * {@code configure_public_role.py} deliberately refused {@code can_grant_guest_token} to anonymous
  * visitors and noted that Phase 9 would do it here; this is that.
  *
- * <p>The account it logs in as holds exactly one permission - {@code can_grant_guest_token} - so a
- * leak of this password buys the ability to mint tokens for dashboards that are already public,
- * and nothing else. It cannot read a dataset, run a query or edit a chart.
+ * <p>The account it logs in as holds {@code can_grant_guest_token} and the CSRF token that minting
+ * needs, nothing more - so a leak of this password buys the ability to mint tokens for the
+ * allowlisted dashboards, and nothing else. It cannot read a dataset, run a query or edit a chart.
+ * Since ADR 0022 those dashboards are not public: this endpoint is the only way to see one, and it
+ * answers only a signed-in reader with a confirmed email.
  *
  * <p>HTTP/1.1 is pinned for the same reason as the risk client: Java's default HTTP/2 upgrade
  * attempt loses the request body against some servers, and the failure looks like an outage.

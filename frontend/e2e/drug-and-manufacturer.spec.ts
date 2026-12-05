@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
 
+import { logIn } from "./session";
+
+// Every page here shows CDSCO data, which needs a confirmed reader (ADR 0022).
+test.beforeEach(async ({ page }) => logIn(page));
+
 // One flow, threaded through every page step 3 added: a flagged batch result links to its
 // manufacturer, whose medicines list links to a drug page, which links back to that same
 // manufacturer - proving the navigation actually connects, not just that each page renders in

@@ -1,24 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-const EMAIL = "sentinel@example.com";
-const PASSWORD = "a-secret-password-12";
+import { logIn as login } from "./session";
 
-async function login(page: import("@playwright/test").Page) {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(EMAIL);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Log in" }).click();
-  await page.waitForURL("/");
-}
-
-test("visiting the watchlist while logged out prompts for a login, not an error", async ({
+test("visiting the watchlist while logged out leads to the login page, then back", async ({
   page,
 }) => {
   await page.goto("/watchlist");
 
-  await expect(page.getByRole("heading", { name: "Your watchlist" })).toBeVisible();
-  // Scoped to "main": the header has its own "Log in" link, so the bare locator is ambiguous.
-  await expect(page.getByRole("main").getByRole("link", { name: "Log in" })).toBeVisible();
+  await expect(page).toHaveURL(/\/login\?next=%2Fwatchlist$/);
+  await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
 });
 
 test("adding a watch, seeing it listed, then removing it", async ({ page }) => {

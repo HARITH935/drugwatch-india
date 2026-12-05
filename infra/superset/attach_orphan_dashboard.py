@@ -73,7 +73,7 @@ def main() -> int:
     charts = superset.get("/api/v1/chart/?q=(page_size:100)")["result"]
     if not charts:
         print("Superset has no charts its API can see, so there is nothing to attach with.")
-        print("Grant datasource access first: configure_public_role.py")
+        print("Grant datasource access first: configure_embedding.py")
         return 1
 
     in_api = {

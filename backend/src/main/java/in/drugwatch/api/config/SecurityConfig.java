@@ -1,5 +1,6 @@
 package in.drugwatch.api.config;
 
+import in.drugwatch.api.auth.domain.AccessTokens;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -36,20 +37,19 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
-                        // The public data. This is a public-interest site: the batch checker and
-                        // the drug and manufacturer pages must work without an account.
+                        // The CDSCO data, and the dashboard guest tokens that open a window onto
+                        // it, need an account with a CONFIRMED email (ADR 0022). Confirmed, not
+                        // just logged in: anyone can register with an invented address, so an
+                        // unconfirmed token proves nothing about who is reading.
                         .requestMatchers(HttpMethod.GET, "/api/v1/batches/**", "/api/v1/drugs/**")
-                        .permitAll()
+                        .hasAuthority("SCOPE_" + AccessTokens.VERIFIED_SCOPE)
                         .requestMatchers(HttpMethod.GET, "/api/v1/manufacturers/**", "/api/v1/alerts/**")
-                        .permitAll()
+                        .hasAuthority("SCOPE_" + AccessTokens.VERIFIED_SCOPE)
+                        .requestMatchers("/api/v1/dashboards", "/api/v1/dashboards/**")
+                        .hasAuthority("SCOPE_" + AccessTokens.VERIFIED_SCOPE)
                         // Registering, logging in, refreshing and verifying an email all happen
                         // before there is a token to present.
                         .requestMatchers("/api/v1/auth/**")
-                        .permitAll()
-                        // Embedded dashboards are public, so the token endpoint is too - plan §10
-                        // lists it as "Public (rate-limited)". The protection is the allowlist and
-                        // the rate limit, not an account.
-                        .requestMatchers("/api/v1/dashboards", "/api/v1/dashboards/**")
                         .permitAll()
                         .requestMatchers("/actuator/health")
                         .permitAll()

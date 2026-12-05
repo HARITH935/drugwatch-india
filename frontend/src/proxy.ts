@@ -1,89 +1,116 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-/**
- * The pre-launch password lock (Phase 12 step 5, ADR 0021).
- *
- * CLAUDE.md §7 is the reason this exists: CDSCO's data may not be published until permission is
- * recorded in docs/permissions.md. Until then the site has to be deployable and reviewable -
- * Playwright runs against it, Harith can show it to people - without being readable by anyone who
- * finds the URL. Vercel's own password protection is a paid feature, so the gate is here.
- *
- * **Switched by one variable, and off by default.** No `SITE_PASSWORD` means no lock, which is
- * what local dev and CI get (the e2e suite would otherwise 401 on every page), and it is also what
- * launch looks like: unset the variable, redeploy, and the site is public. There is no second
- * place to remember.
- *
- * HTTP Basic rather than a login page on purpose: it needs no cookie, no session, no state and no
- * UI, so it cannot interact with the site's real authentication (ADR 0020's httpOnly session
- * cookies) or leave a half-logged-in state behind when the lock is lifted.
- */
-
-const USERNAME = process.env.SITE_USERNAME ?? "drugwatch";
-const PASSWORD = process.env.SITE_PASSWORD ?? "";
+import { isPublicPath, safeNext } from "@/lib/access";
+import { type AuthTokens, BackendError, refreshSession } from "@/lib/backend";
+import { isExpired, isVerified } from "@/lib/jwt";
+import { ACCESS_COOKIE, REFRESH_COOKIE, clearSession, writeSession } from "@/lib/session-cookies";
 
 /**
- * Compare without leaking the answer through timing. `===` on strings returns as soon as two
- * characters differ, so the time it takes reveals how much of a guess was right - enough, over
- * many tries, to recover a secret one character at a time. This always reads both strings fully.
+ * The gate in front of every page (ADR 0022): CDSCO data only for a signed-in reader whose email
+ * is confirmed. Replaces ADR 0021's shared password.
  *
- * Hand-written because `crypto.timingSafeEqual` is Node-only and this runs on Vercel's edge
- * runtime, where `Buffer` does not exist.
+ * For each request it does two things:
+ *
+ * 1. **Renews the session** when the 15-minute access token has run out, or does not say
+ *    "verified" yet (the email may have been confirmed since it was issued - this is how a
+ *    confirmation takes effect without logging out and in). A page render cannot set cookies in
+ *    this Next.js version; this can, and it hands the new token to the render as well.
+ * 2. **Decides**: a public page, or a confirmed reader, goes through. A signed-in reader whose
+ *    email is not confirmed goes to /confirm-email. Anyone else goes to /login, which sends them
+ *    back here afterwards.
+ *
+ * **It stays out of three kinds of request** (see `config` below), all for one reason: the
+ * backend's refresh tokens are single-use, and one used twice looks like theft - AuthService.refresh
+ * then logs the account out everywhere. A renewal is only safe where its new cookies are sure to
+ * reach the browser, one request at a time.
+ *
+ * - **Link prefetches.** Next.js prefetches every link in view, in parallel.
+ * - **Form actions** (Server Actions). They manage the session themselves: login and logout set
+ *   it, and the watchlist's actions renew it with session.ts's getAccessToken().
+ * - **The page Next.js fetches internally after an action redirects.** It drops that fetch's
+ *   Set-Cookie (`actionsForbiddenHeaders` in Next.js's action-handler), so a renewal there is
+ *   lost and the browser keeps - and later re-sends - the used token. Found by an e2e test: an
+ *   unconfirmed account was logged out between two pages. Next.js marks that fetch with the
+ *   `x-action-redirect` header it forwards.
+ *
+ * None of this weakens the gate: each page checks again with session.ts's requireReader(), and
+ * each action with getAccessToken().
  */
-function equalsInConstantTime(a: string, b: string): boolean {
-  // The lengths themselves are not secret, but bail on a mismatch only after the loop so that a
-  // wrong-length guess is not measurably faster than a wrong-content one.
-  let mismatch = a.length === b.length ? 0 : 1;
-  const length = Math.max(a.length, b.length);
-  for (let index = 0; index < length; index += 1) {
-    mismatch |= a.charCodeAt(index) ^ b.charCodeAt(index);
-  }
-  return mismatch === 0;
-}
-
-export function isAuthorised(header: string | null): boolean {
-  if (!PASSWORD) return true; // no lock configured: the site is public
-  if (!header?.startsWith("Basic ")) return false;
-
-  let decoded: string;
-  try {
-    // atob, not Buffer: see equalsInConstantTime's note about the edge runtime.
-    decoded = atob(header.slice("Basic ".length));
-  } catch {
-    return false; // not valid base64 - a malformed header, not a wrong password
-  }
-
-  // Split on the FIRST colon only: a password may legitimately contain colons.
-  const separator = decoded.indexOf(":");
-  if (separator === -1) return false;
-  const user = decoded.slice(0, separator);
-  const password = decoded.slice(separator + 1);
-
-  // Both are checked, and `&` rather than `&&` so a wrong username does not skip the password
-  // comparison and answer faster than a wrong password would.
-  const userOk = equalsInConstantTime(user, USERNAME);
-  const passwordOk = equalsInConstantTime(password, PASSWORD);
-  return userOk && passwordOk;
-}
-
 export function proxy(request: NextRequest) {
-  if (isAuthorised(request.headers.get("authorization"))) {
-    return NextResponse.next();
-  }
-  return new NextResponse("This site is not public yet.", {
-    status: 401,
-    headers: {
-      // Without this the browser shows a bare error instead of asking for a password.
-      "WWW-Authenticate": 'Basic realm="DrugWatch India (pre-launch)", charset="UTF-8"',
-      // A locked page must never be cached, by the browser or by Vercel's edge: a cached 401
-      // would outlive the lock, and a cached page would outlive the lock being put back.
-      "Cache-Control": "no-store",
-    },
-  });
+  return gate(request, refreshSession);
 }
 
-export const proxyConfig = {
-  // Everything, including static assets and the API routes the site calls itself. A lock with
-  // holes in it is not a lock - and once the browser has authenticated it sends the header with
-  // every request anyway, so covering assets costs nothing.
-  matcher: ["/:path*"],
+/** proxy() with the backend's refresh call passed in, so a test can stand in for the backend. */
+export async function gate(
+  request: NextRequest,
+  renew: (refreshToken: string) => Promise<AuthTokens>,
+): Promise<NextResponse> {
+  const { pathname, search } = request.nextUrl;
+  const refresh = request.cookies.get(REFRESH_COOKIE)?.value;
+  let access = request.cookies.get(ACCESS_COOKIE)?.value;
+  let renewed: AuthTokens | null = null;
+  let ended = false;
+
+  if (refresh && (!access || isExpired(access) || !isVerified(access))) {
+    try {
+      renewed = await renew(refresh);
+      access = renewed.accessToken;
+      // The page about to render reads cookies from the REQUEST, which still holds the old
+      // ones; rewrite them there too, or it would act on the token this just replaced.
+      request.cookies.set(ACCESS_COOKIE, renewed.accessToken);
+      request.cookies.set(REFRESH_COOKIE, renewed.refreshToken);
+    } catch (error) {
+      if (error instanceof BackendError && error.status === 401) {
+        // The session is over (logged out elsewhere, expired, or revoked): forget it.
+        ended = true;
+        access = undefined;
+        request.cookies.delete(ACCESS_COOKIE);
+        request.cookies.delete(REFRESH_COOKIE);
+      }
+      // Anything else - the backend asleep or down - is not a logged-out reader. The cookies are
+      // kept and the next request tries again.
+    }
+  }
+
+  const signedIn = access !== undefined && !isExpired(access);
+  const confirmed = signedIn && isVerified(access!);
+
+  let response: NextResponse;
+  if (isPublicPath(pathname) || confirmed) {
+    response = NextResponse.next({ request: { headers: request.headers } });
+  } else if (pathname.startsWith("/api/")) {
+    // Called by the page's own JavaScript, which needs a status, not an HTML login page.
+    response = NextResponse.json(
+      { error: "Log in with a confirmed email address to see this." },
+      { status: signedIn ? 403 : 401 },
+    );
+  } else if (signedIn) {
+    response = NextResponse.redirect(new URL("/confirm-email", request.url));
+  } else {
+    const login = new URL("/login", request.url);
+    login.searchParams.set("next", safeNext(pathname + search));
+    response = NextResponse.redirect(login);
+  }
+
+  if (renewed) writeSession(response.cookies, renewed);
+  else if (ended) clearSession(response.cookies);
+  return response;
+}
+
+export const config = {
+  matcher: [
+    {
+      // Every page and route handler, but not the build's static files or the favicon: those
+      // carry no data, and gating them would only slow every page down.
+      source: "/((?!_next/static|_next/image|favicon.ico|robots.txt).*)",
+      // Not link prefetches, form actions, or the fetch Next.js makes after an action redirects -
+      // see the comment on proxy() above.
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+        { type: "header", key: "next-action" },
+        { type: "header", key: "x-action-redirect" },
+      ],
+    },
+  ],
 };

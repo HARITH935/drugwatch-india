@@ -72,8 +72,9 @@ def ensure_dataset(superset: Superset, database: int, table: str) -> int:
         raise SystemExit(
             f"\nSuperset has a dataset for '{table}' that its API cannot see, because no role holds"
             f" its datasource_access permission.\nGrant it and re-run this script:\n\n"
-            "    docker compose exec -T superset python - <"
-            " infra/superset/configure_public_role.py\n"
+            "    set -a && . ./.env && set +a && docker compose exec -T"
+            " -e SUPERSET_EMBED_USERNAME -e SUPERSET_EMBED_PASSWORD superset python - <"
+            " infra/superset/configure_embedding.py\n"
         ) from error
     print(f"  dataset created: {table} (id {answer['id']})")
     return answer["id"]
@@ -316,8 +317,9 @@ def ensure_dashboard(
                 " it created the dashboard and then failed before attaching\nthem - usually"
                 " because a newly registered dataset had no datasource_access grant.\n\nRun these"
                 " two, in this order, and the dashboard becomes visible and updatable again:\n\n"
-                "    docker compose exec -T superset python - <"
-                " infra/superset/configure_public_role.py\n"
+                "    set -a && . ./.env && set +a && docker compose exec -T"
+                " -e SUPERSET_EMBED_USERNAME -e SUPERSET_EMBED_PASSWORD superset python - <"
+                " infra/superset/configure_embedding.py\n"
                 "    python3 infra/superset/attach_orphan_dashboard.py\n"
             ) from error
         print(f"  dashboard created: {title} (id {dashboard})")

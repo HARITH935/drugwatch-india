@@ -1,49 +1,22 @@
 import "server-only";
 
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
-import { type AuthTokens, refreshSession } from "@/lib/backend";
-import { isExpired } from "@/lib/jwt";
-
-// Decision B (ADR 0020): the browser gets httpOnly cookies, never the tokens themselves. Two
-// cookies, not one object, because they expire on different schedules (15 min vs 30 days -
-// AccessTokens.LIFETIME and AuthService.REFRESH_LIFETIME) and only the refresh token needs to
-// survive a browser restart.
-const ACCESS_COOKIE = "access_token";
-const REFRESH_COOKIE = "refresh_token";
-const REFRESH_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
-
-// Next.js refuses a non-secure cookie over plain http, which is what this site runs on until
-// Phase 12's TLS - so `secure` can only be true once the site is actually served over https.
-const isProduction = process.env.NODE_ENV === "production";
-
-const COOKIE_OPTIONS = {
-  httpOnly: true,
-  secure: isProduction,
-  sameSite: "lax" as const,
-  path: "/",
-};
+import { refreshSession, type AuthTokens } from "@/lib/backend";
+import { isExpired, isVerified } from "@/lib/jwt";
+import { ACCESS_COOKIE, REFRESH_COOKIE, clearSession, writeSession } from "@/lib/session-cookies";
 
 // Next.js only allows cookies().set()/delete() inside a Server Action or Route Handler - never
 // inside a plain Server Component's render. Every export below that mutates cookies must only be
-// called from one of those two places.
+// called from one of those two places. (proxy.ts renews the session before a render instead.)
 
 export async function setSessionCookies(tokens: AuthTokens): Promise<void> {
-  const store = await cookies();
-  store.set(ACCESS_COOKIE, tokens.accessToken, {
-    ...COOKIE_OPTIONS,
-    maxAge: tokens.expiresInSeconds,
-  });
-  store.set(REFRESH_COOKIE, tokens.refreshToken, {
-    ...COOKIE_OPTIONS,
-    maxAge: REFRESH_MAX_AGE_SECONDS,
-  });
+  writeSession(await cookies(), tokens);
 }
 
 export async function clearSessionCookies(): Promise<void> {
-  const store = await cookies();
-  store.delete(ACCESS_COOKIE);
-  store.delete(REFRESH_COOKIE);
+  clearSession(await cookies());
 }
 
 export async function getRefreshToken(): Promise<string | null> {
@@ -53,8 +26,10 @@ export async function getRefreshToken(): Promise<string | null> {
 
 /**
  * A valid access token to attach as `Authorization: Bearer <token>`, refreshing it first if it's
- * expired or close to it. Only callable from a Server Action or Route Handler (see above) - it
- * is the one place this project calls AuthService.refresh() for real, as opposed to on login.
+ * expired or close to it. Only callable from a Server Action or Route Handler (see above).
+ *
+ * proxy.ts normally renews the session before the request gets here, so this is the fallback for
+ * a token that expired in the seconds between the two.
  *
  * Returns null when there's no session, or the refresh token has already been used or revoked
  * (AuthService's reuse-detection revokes every session for the account) - the caller should treat
@@ -91,18 +66,34 @@ export async function hasSession(): Promise<boolean> {
 /**
  * The access token, but ONLY if it's already fresh - never refreshes, so it's safe to call from
  * a plain Server Component render too (reading cookies is always allowed; only writing them is
- * restricted - confirmed directly against this Next.js version, which throws
- * "Cookies can only be modified in a Server Action or Route Handler" otherwise).
- *
- * A watchlist page visited more than 15 minutes (`AccessTokens.LIFETIME`) after the last login,
- * refresh, or watchlist change gets null here even though the refresh token is still good - the
- * known, accepted gap this helper's absence of a refresh leaves. `getAccessToken()` above closes
- * it for every *mutation* (add/remove a watch), which is also when a visit is most likely to
- * follow a long-idle session; a plain re-visit just asks the visitor to log in again.
+ * restricted - this Next.js version throws "Cookies can only be modified in a Server Action or
+ * Route Handler" otherwise). proxy.ts renews an expired token before the render starts, so a
+ * signed-in visitor normally has a fresh one here.
  */
 export async function getAccessTokenIfFresh(): Promise<string | null> {
   const store = await cookies();
   const access = store.get(ACCESS_COOKIE)?.value;
   if (!access || isExpired(access)) return null;
   return access;
+}
+
+/** The token of a signed-in reader with a confirmed email (ADR 0022), or null. Never redirects. */
+export async function readerToken(): Promise<string | null> {
+  const token = await getAccessTokenIfFresh();
+  return token && isVerified(token) ? token : null;
+}
+
+/**
+ * The token of a signed-in reader with a confirmed email, for a page that shows CDSCO data.
+ * Anyone else is sent to log in, or to confirm their email.
+ *
+ * proxy.ts already does this for every page, so normally this never redirects. It is here as the
+ * second lock: Next.js's docs say not to rely on the proxy alone (a matcher change can silently
+ * drop a page from it), and proxy.ts deliberately skips link prefetches.
+ */
+export async function requireReader(): Promise<string> {
+  const token = await getAccessTokenIfFresh();
+  if (!token) redirect("/login");
+  if (!isVerified(token)) redirect("/confirm-email");
+  return token;
 }

@@ -114,8 +114,8 @@ FEATURE_FLAGS: dict[str, bool] = {
 # The role a guest token carries. A dedicated role rather than the default "Public": embedding is a
 # separate grant, and Phase 12 must be able to lock down anonymous browsing without silently
 # changing what an embedded dashboard can do, or the other way round.
-# infra/superset/configure_embedding.py builds it by COPYING the Public role's permissions, so the
-# two stay identical in content while remaining separate decisions.
+# That split paid off in ADR 0022: Public is now empty (no login, no dashboards), and
+# infra/superset/configure_embedding.py gives this role its own list.
 GUEST_ROLE_NAME = "EmbeddedViewer"
 
 # Five minutes. A guest token is a bearer credential in a browser and cannot be withdrawn once

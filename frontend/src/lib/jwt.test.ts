@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { expiresAt, isExpired } from "@/lib/jwt";
+import { expiresAt, isExpired, isVerified } from "@/lib/jwt";
 
 // A real JWT has a signature too, but these functions never check one (see jwt.ts's own
 // comment), so a fake token with the right shape - header.payload.signature, base64url JSON in
@@ -46,5 +46,21 @@ describe("isExpired", () => {
 
   it("is true for an unreadable token - treated as already expired, not as valid forever", () => {
     expect(isExpired("garbage")).toBe(true);
+  });
+});
+
+describe("isVerified", () => {
+  it("is true only when the scope claim carries the verified word (ADR 0022)", () => {
+    expect(isVerified(fakeToken({ scope: "ROLE_USER verified" }))).toBe(true);
+    expect(isVerified(fakeToken({ scope: "ROLE_USER" }))).toBe(false);
+  });
+
+  it("matches the whole word, not a piece of a longer one", () => {
+    expect(isVerified(fakeToken({ scope: "ROLE_USER unverified" }))).toBe(false);
+  });
+
+  it("is false for a token with no scope, or no token shape at all", () => {
+    expect(isVerified(fakeToken({}))).toBe(false);
+    expect(isVerified("not-a-token")).toBe(false);
   });
 });

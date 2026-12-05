@@ -66,12 +66,22 @@ function mintDashboardGuestToken(key) {
   ];
 }
 
-// A fixed account, not a real database - enough to exercise login/logout/refresh's happy and
+// Fixed accounts, not a real database - enough to exercise login/logout/refresh's happy and
 // unhappy paths. The access token is shaped like AccessTokens.issue()'s real JWT (header.payload.
-// signature, exp in the payload) so session.ts's expiry check has something real to decode; the
-// "signature" is never checked by anything in this project (see jwt.ts's own comment).
-const TEST_ACCOUNT = { email: "sentinel@example.com", password: "a-secret-password-12" };
-let currentRefreshToken = "stub-refresh-token-1";
+// signature, exp and scope in the payload) so session.ts and proxy.ts have something real to
+// decode; the "signature" is never checked by anything in this project (see jwt.ts's own comment).
+// Two accounts because ADR 0022 makes the data depend on a CONFIRMED email: one of each.
+const ACCOUNTS = {
+  "sentinel@example.com": { password: "a-secret-password-12", verified: true },
+  "unconfirmed@example.com": { password: "a-secret-password-12", verified: false },
+};
+
+// Refresh token -> { email, used }. Single use, exactly like AuthService.refresh - including its
+// theft response: a token presented a SECOND time revokes every session of that account. The stub
+// used to accept any reuse, which hid a real bug (proxy.ts renewing where Next.js then dropped the
+// new cookie); punishing it here is what makes the e2e suite catch that class of bug at all.
+// Keyed per token, not one global "current" token, because every Playwright worker logs in.
+const refreshTokens = new Map();
 
 // One watchlist/notification history per access token rather than one shared account-wide list:
 // Playwright runs every spec (desktop and mobile, several workers) against this ONE process, and
@@ -84,13 +94,39 @@ let nextWatchId = 1;
 function mintAccessToken(email, lifetimeSeconds) {
   const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
   const exp = Math.floor(Date.now() / 1000) + lifetimeSeconds;
-  return `${part({ alg: "none" })}.${part({ sub: email, exp })}.stub-signature`;
+  // AccessTokens.issue(): "ROLE_USER", plus "verified" once the email is confirmed.
+  const scope = ACCOUNTS[email].verified ? "ROLE_USER verified" : "ROLE_USER";
+  return `${part({ alg: "none" })}.${part({ sub: email, exp, scope })}.stub-signature`;
 }
+
+/** The access-token payload a request presented, or null. */
+function presentedClaims(request) {
+  const token = bearerToken(request);
+  if (!token) return null;
+  try {
+    return JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8"));
+  } catch {
+    return null;
+  }
+}
+
+// What SecurityConfig does for the data endpoints since ADR 0022: no token 401, a token without
+// the verified scope 403. Without this the e2e suite would pass against a backend that no longer
+// exists - one that hands the data to anybody.
+function refusedUnlessConfirmed(request) {
+  const claims = presentedClaims(request);
+  if (!claims) return problem(401, "Unauthorized");
+  if (!(claims.scope ?? "").split(" ").includes("verified")) return problem(403, "Forbidden");
+  return null;
+}
+
+const DATA_PATHS = /^\/api\/v1\/(alerts|batches|drugs|manufacturers|dashboards)(\/|$)/;
 
 function tokens(email) {
   const expiresInSeconds = 900; // AccessTokens.LIFETIME
   const accessToken = mintAccessToken(email, expiresInSeconds);
-  currentRefreshToken = `stub-refresh-token-${Math.random().toString(36).slice(2)}`;
+  const refreshToken = `stub-refresh-token-${Math.random().toString(36).slice(2)}`;
+  refreshTokens.set(refreshToken, { email, used: false });
   watchlistsByToken.set(accessToken, []);
   // A notification pre-seeded for "Zyntophil", since nothing in this stub ever actually matches
   // a new alert month the way the real notifier does - a watchlist test needs history to show.
@@ -102,12 +138,12 @@ function tokens(email) {
       sentAt: "2026-02-05T09:30:00Z",
     },
   ]);
-  return { accessToken, refreshToken: currentRefreshToken, expiresInSeconds, emailVerified: true };
+  return { accessToken, refreshToken, expiresInSeconds, emailVerified: ACCOUNTS[email].verified };
 }
 
 function login(body) {
   const email = (body?.email ?? "").trim().toLowerCase();
-  if (email !== TEST_ACCOUNT.email || body?.password !== TEST_ACCOUNT.password) {
+  if (!ACCOUNTS[email] || body?.password !== ACCOUNTS[email].password) {
     // The exact wording AuthController returns for both cases - see login/page.tsx's own comment.
     return problem(401, "Email or password is not correct");
   }
@@ -115,10 +151,20 @@ function login(body) {
 }
 
 function refresh(body) {
-  if (!body?.refreshToken || body.refreshToken !== currentRefreshToken) {
-    return problem(401, "That session has ended. Please log in again.");
+  const ended = problem(401, "That session has ended. Please log in again.");
+  const stored = refreshTokens.get(body?.refreshToken);
+  if (!stored) return ended;
+  if (stored.used) {
+    // AuthService.refresh: a used token presented again means a copy exists somewhere, so every
+    // session of that account ends. Logged, because in a test run this is always a bug.
+    console.error(`stub: refresh token REUSED for ${stored.email} - revoking all its sessions`);
+    for (const entry of refreshTokens.values()) {
+      if (entry.email === stored.email) entry.used = true;
+    }
+    return ended;
   }
-  return [200, tokens(TEST_ACCOUNT.email)];
+  stored.used = true;
+  return [200, tokens(stored.email)];
 }
 
 function verify(body) {
@@ -253,13 +299,15 @@ createServer(async (request, response) => {
   }
 
   const body = request.method === "POST" ? await readJsonBody(request) : undefined;
-  let result;
+  let result = DATA_PATHS.test(url.pathname) ? refusedUnlessConfirmed(request) : null;
   const deleteWatchMatch =
     request.method === "DELETE" && /^\/api\/v1\/watchlist\/(\d+)$/.exec(url.pathname);
   const guestTokenMatch =
     request.method === "POST" &&
     /^\/api\/v1\/dashboards\/([a-z0-9-]+)\/guest-token$/.exec(url.pathname);
-  if (deleteWatchMatch) {
+  if (result) {
+    // refused above
+  } else if (deleteWatchMatch) {
     result = removeWatch(request, Number(deleteWatchMatch[1]));
   } else if (guestTokenMatch) {
     result = mintDashboardGuestToken(guestTokenMatch[1]);

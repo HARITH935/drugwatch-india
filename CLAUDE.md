@@ -95,7 +95,9 @@ Boot API, and a Next.js website. Its main feature is the batch checker: *"Is my 
 - **Anonymous-visitor rule (ADR 0003):** automate only what a logged-out browser does on its own (public pages,
   files, open JSON, guest tokens issued to every visitor). Never copy request-signing/anti-bot code, call admin
   endpoints, or disguise the client to get past a block. Blocked sources use a manual browser download instead.
-- CDSCO and Jan Aushadhi data is not published on the live site until permission is recorded in `docs/permissions.md`.
+- CDSCO and Jan Aushadhi data is shown on the live site **only to signed-in users with a confirmed email**,
+  on every address that serves it (website, API, Superset) - ADR 0022. The permission request in
+  `docs/permissions.md` is still open; a login wall is not a licence.
 
 ---
 
@@ -249,15 +251,17 @@ set -a && . ./.env && set +a && python3 infra/superset/build_states_dashboard.py
 set -a && . ./.env && set +a && python3 infra/superset/build_spurious_dashboard.py
 set -a && . ./.env && set +a && python3 infra/superset/build_drug_class_dashboard.py
 set -a && . ./.env && set +a && python3 infra/superset/verify_charts.py  # every chart must return rows
-# Anonymous (public) access: a minimal hand-built role, NOT PUBLIC_ROLE_LIKE=Gamma (which would let
-# strangers edit dashboards). MUST be re-run after adding a dataset: Superset's dataset and chart
-# list APIs filter by datasource_access, so an ungranted dataset is invisible even to the admin.
+# No anonymous access (ADR 0022): the Public role is EMPTY, so a stranger sees no dashboard.
+# Flask-AppBuilder lets every user do what Public may, so anything put back there leaks to all.
 docker compose exec -T superset python - < infra/superset/configure_public_role.py
-python3 infra/superset/public_access_test.py   # what a logged-out stranger can and cannot do
-# Embedding (Phase 9 step 7): the EmbeddedViewer role (copied from Public), a service account
-# holding ONLY can_grant_guest_token, and the dashboards that may be embedded + their UUIDs.
-# MUST be re-run after adding a dashboard, and after configure_public_role.py changes.
+# Embedding (Phase 9 step 7): the EmbeddedViewer role (its own hand-built list, NOT Gamma), a
+# service account holding ONLY can_grant_guest_token + its CSRF token, and the embeddable
+# dashboards + their UUIDs. MUST be re-run after adding a dashboard OR a dataset: it grants
+# datasource_access per gold dataset, and Superset's dataset and chart list APIs filter on that,
+# so an ungranted dataset is invisible even to the admin.
 set -a && . ./.env && set +a && docker compose exec -T -e SUPERSET_EMBED_USERNAME -e SUPERSET_EMBED_PASSWORD superset python - < infra/superset/configure_embedding.py
+# A stranger reaches nothing; a guest token reaches its one dashboard (--render: the live one)
+set -a && . ./.env && set +a && python3 infra/superset/public_access_test.py
 # A dashboard with NO charts is invisible even to an admin (Superset resolves dashboard access
 # through the datasources of its charts), so a build that died before attaching them leaves a
 # dashboard whose slug is taken and which nothing can find. This brings it back:

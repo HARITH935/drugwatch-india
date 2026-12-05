@@ -179,7 +179,7 @@ public class AuthService {
         String refresh = TokenHash.newToken();
         refreshTokens.save(new RefreshTokenEntity(user.getId(), TokenHash.hash(refresh), now.plus(REFRESH_LIFETIME)));
         return new Tokens(
-                accessTokens.issue(user.getId(), user.getEmail(), user.getRole(), now),
+                accessTokens.issue(user.getId(), user.getEmail(), user.getRole(), user.isEmailVerified(), now),
                 refresh,
                 accessTokens.lifetimeSeconds(),
                 user.isEmailVerified());

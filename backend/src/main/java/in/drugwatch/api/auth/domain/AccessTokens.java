@@ -42,17 +42,23 @@ public class AccessTokens {
         this.encoder = new NimbusJwtEncoder(new ImmutableSecret<>(new SecretKeySpec(secret.getBytes(), "HmacSHA256")));
     }
 
-    /** A signed token naming the user and their role. */
-    public String issue(Long userId, String email, String role, Instant now) {
+    /** The scope a token carries once its owner has confirmed their email (ADR 0022). */
+    public static final String VERIFIED_SCOPE = "verified";
+
+    /** A signed token naming the user, their role, and whether their email is confirmed. */
+    public String issue(Long userId, String email, String role, boolean emailVerified, Instant now) {
+        // Spring Security's default converter reads authorities from "scope", space-separated,
+        // each prefixed SCOPE_ - so "ROLE_USER verified" grants SCOPE_ROLE_USER and SCOPE_verified
+        // with no custom converter. The flag is fixed for the token's 15 minutes; confirming an
+        // email takes effect at the next refresh or login.
+        String scope = "ROLE_" + role + (emailVerified ? " " + VERIFIED_SCOPE : "");
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer("drugwatch-api")
                 .subject(String.valueOf(userId))
                 .issuedAt(now)
                 .expiresAt(now.plus(LIFETIME))
                 .claim("email", email)
-                // Spring Security's default converter reads authorities from "scope"; naming it
-                // here rather than configuring a custom converter keeps the filter chain plain.
-                .claim("scope", "ROLE_" + role)
+                .claim("scope", scope)
                 .build();
         return encoder.encode(JwtEncoderParameters.from(
                         JwsHeader.with(MacAlgorithm.HS256).build(), claims))

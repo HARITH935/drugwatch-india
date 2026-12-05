@@ -6,11 +6,9 @@ const STUB_PORT = 18080;
 const APP_PORT = 3101;
 
 // Phase 12 step 5: the same suite can be pointed at the deployed site instead of a local build.
-//   E2E_BASE_URL=https://... SITE_PASSWORD=... npx playwright test
-// With a base URL supplied, the two local servers below are not started - production has its own -
-// and the pre-launch password is sent on every request, since src/proxy.ts answers 401 without it.
+//   E2E_BASE_URL=https://... npx playwright test   (see production.spec.ts for the other settings)
+// With a base URL supplied, the two local servers below are not started - production has its own.
 const EXTERNAL_BASE_URL = process.env.E2E_BASE_URL;
-const SITE_PASSWORD = process.env.SITE_PASSWORD;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -25,14 +23,6 @@ export default defineConfig({
   reporter: "list",
   use: {
     baseURL: EXTERNAL_BASE_URL ?? `http://127.0.0.1:${APP_PORT}`,
-    ...(SITE_PASSWORD
-      ? {
-          httpCredentials: {
-            username: process.env.SITE_USERNAME ?? "drugwatch",
-            password: SITE_PASSWORD,
-          },
-        }
-      : {}),
   },
   // Most visitors will be on phones (plan Phase 11 step 5), so every test runs at both sizes.
   projects: [

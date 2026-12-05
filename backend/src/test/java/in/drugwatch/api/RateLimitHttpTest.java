@@ -2,6 +2,7 @@ package in.drugwatch.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import in.drugwatch.api.auth.domain.AccessTokens;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,6 +33,16 @@ class RateLimitHttpTest {
 
     @Autowired
     StringRedisTemplate redis;
+
+    @Autowired
+    AccessTokens tokens;
+
+    @BeforeEach
+    void asAVerifiedReader() {
+        client = client.mutate()
+                .defaultHeader("Authorization", TestTokens.verifiedReader(tokens))
+                .build();
+    }
 
     @BeforeEach
     void clearCounters() {

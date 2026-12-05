@@ -3,15 +3,17 @@ import { connection } from "next/server";
 
 import { DrugPageView } from "@/components/DrugPageView";
 import { BackendError, getDrug } from "@/lib/backend";
+import { requireReader } from "@/lib/session";
 
 export default async function DrugPage({ params }: PageProps<"/drugs/[id]">) {
+  const token = await requireReader(); // ADR 0022: a confirmed reader only
   const { id } = await params;
 
   await connection(); // per-request: never cached in Next.js (ADR 0020) - Spring owns that cache
   let page = null;
   let error: BackendError | null = null;
   try {
-    page = await getDrug(id);
+    page = await getDrug(id, token);
   } catch (caught) {
     if (!(caught instanceof BackendError)) throw caught;
     error = caught;
