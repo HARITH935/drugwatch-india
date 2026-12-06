@@ -4106,9 +4106,10 @@ for a card).
       the first cold start alone does not explain. Every check of mine since has been fast; the
       monitor's incident list will say whether anything else went down.
 - [ ] **Step 10 — final docs, demo video, public launch** (ADR 0022: a confirmed-email login replaces the shared password)
-    - 🔄 **In progress on branch `login-required`** (main deploys, so nothing merges until the
-      website side is done). Plan: 1 ADR 0022 + CLAUDE.md §7 · 2 lock the API · 3 lock Superset ·
-      4 the website's login wall · 5 stranger test on all three addresses, then drop SITE_PASSWORD.
+    - ✅ **The login wall is live** (merged as `e0a73d4`, deployed by CI). Plan was: 1 ADR 0022 +
+      CLAUDE.md §7 · 2 lock the API · 3 lock Superset · 4 the website's login wall · 5 stranger
+      test on all three addresses, then drop SITE_PASSWORD. All five done (below).
+    - ⏳ **Still open in step 10:** final docs, the demo video, the public launch itself.
     - ✅ **Found first:** the shared password only ever locked the website's pages. Since go-live
       the API answered `GET /api/v1/alerts/latest` (330 findings) and Superset listed all four
       dashboards to anonymous requests. Steps 3-5 had checked the website, not the services behind it.
@@ -4141,9 +4142,19 @@ for a card).
         browser re-sent a used refresh token - which the real backend treats as theft. The proxy
         now skips actions and that internal fetch; the e2e stub punishes reuse like AuthService.
       - `jwt.ts` decodes with `atob`/`TextDecoder`, not `Buffer`, so the proxy needs no Node API.
-      - Left for step 5: `production.spec.ts` + `playwright.config.ts` still speak the old
-        shared password (they need a real confirmed account to test the live site), and
-        `SITE_PASSWORD` is still set on Vercel (now unused by the code).
+    - ✅ **5 Live, on all three addresses** (`production.spec.ts` rewritten, 24/24 on desktop +
+      mobile): a stranger gets no data on the website (every data page -> login, no dashboard
+      token), 401 from the API, and 401 from Superset; a real confirmed account
+      (`E2E_READER_*` in `.env`) sees the latest alerts, searches real data, reaches a drug page,
+      gets an honest "not found" story, mints a real dashboard token, has no WCAG A/AA
+      violations and no sideways scroll at phone width.
+      - First run: 4 failures, all Superset asleep on Render (timeout, and the API's 503 for the
+        guest token). Woken with `/health`, re-run: 24/24. Expected while only the API is kept
+        awake (step 9's call).
+      - `SITE_PASSWORD` / `SITE_USERNAME` deleted on Vercel; `playwright.config.ts` and
+        `.env.example` no longer mention them.
+      - **UptimeRobot website monitor added** for `https://drugwatch-india.vercel.app` (deferred
+        from step 9: the old password answered 401; the home page is public now and answers 200).
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
