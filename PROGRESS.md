@@ -4115,8 +4115,13 @@ for a card).
       only +0.011 PR-AUC over logistic regression, the LLM fallback failed its gate and is not in
       the pipeline, price comparison dropped. Every figure checked against the model card, the
       LLM report and PROGRESS; every relative link resolves; repo checks pass.
-      Next: `docs/methodology.md` (in the planned layout, never written; the plan's risk table
-      names it as the answer to "risk score misread as a quality rating").
+    - ✅ **Docs 2 - `docs/methodology.md`** (in the planned layout, never written). The website's
+      About page already explains this to the public, so this is the technical companion: one
+      section per stage (sources, PDF parsing, cleaning, manufacturer matching, dedup, checks,
+      charts, risk score, wording, limitations), each rule stated once with its reason and a link
+      to the ADR or report that measured it. New figure checked from the decisions file:
+      the manufacturer review accepted 195 of 260 borderline pairs, rejected 65 (-> 2,609
+      makers). Every link resolves; linked from the README.
     - ✅ **Found first:** the shared password only ever locked the website's pages. Since go-live
       the API answered `GET /api/v1/alerts/latest` (330 findings) and Superset listed all four
       dashboards to anonymous requests. Steps 3-5 had checked the website, not the services behind it.

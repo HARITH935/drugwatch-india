@@ -119,6 +119,7 @@ docs/          ADRs, data sources, benchmarks, model card, reports
 
 - [DRUGWATCH_PHASES.md](DRUGWATCH_PHASES.md): the full plan (architecture, data model, phases)
 - [PROGRESS.md](PROGRESS.md): what was built, how it was verified, and every decision with its date
+- [docs/methodology.md](docs/methodology.md): how each number is made, checked and worded
 - [docs/data-sources.md](docs/data-sources.md): what each source holds and how it is collected
 - [docs/model-card.md](docs/model-card.md): what the risk score means and does not mean
 - [docs/adr/](docs/adr/): 22 architecture decision records
