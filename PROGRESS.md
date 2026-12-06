@@ -3988,6 +3988,11 @@ for a card).
     - Brevo: sender `harithharith935@gmail.com` verified, one SMTP key generated. The first key
       Harith pasted into chat was treated as exposed and revoked unused; the real one was only
       ever typed directly into `.env` and Render, never repeated back.
+      ✅ **Confirmed 2026-12-06** from Brevo's key list: exactly one key, `drugwatch-prod`, active,
+      last used 2026-12-05. The exposed one is gone. ⚠️ **It expires 2026-12-04 + 1 year
+      (2027-12-04)**: generate a new one before then and replace `SMTP_PASSWORD` on Render, or
+      every confirmation email stops. Brevo's "block unauthorized IPs" stays **off** on purpose:
+      Render's outbound IPs are shared and not fixed, so turning it on would block our own sends.
     - 🐛 **Render blocks outbound port 587** (and 25) to stop its platform being used for spam - a
       real `MailConnectException: Connection timed out` to `smtp-relay.brevo.com:587` from the live
       service, not a credentials problem. Fixed with Brevo's documented fallback **port 2525**
