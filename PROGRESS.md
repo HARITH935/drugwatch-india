@@ -4110,6 +4110,13 @@ for a card).
       CLAUDE.md §7 · 2 lock the API · 3 lock Superset · 4 the website's login wall · 5 stranger
       test on all three addresses, then drop SITE_PASSWORD. All five done (below).
     - ⏳ **Still open in step 10:** final docs, the demo video, the public launch itself.
+    - ✅ **Docs 1 - README rewritten** (it still said "planning, nothing built"): live link, the
+      login rule, what was actually built and where it runs, and the honest results - risk model
+      only +0.011 PR-AUC over logistic regression, the LLM fallback failed its gate and is not in
+      the pipeline, price comparison dropped. Every figure checked against the model card, the
+      LLM report and PROGRESS; every relative link resolves; repo checks pass.
+      Next: `docs/methodology.md` (in the planned layout, never written; the plan's risk table
+      names it as the answer to "risk score misread as a quality rating").
     - ✅ **Found first:** the shared password only ever locked the website's pages. Since go-live
       the API answered `GET /api/v1/alerts/latest` (330 findings) and Superset listed all four
       dashboards to anonymous requests. Steps 3-5 had checked the website, not the services behind it.
