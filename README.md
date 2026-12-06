@@ -4,8 +4,8 @@
 > "Not of Standard Quality (NSQ) / Spurious" drug alerts that CDSCO publishes every month.
 
 **Live:** https://drugwatch-india.vercel.app (free account with a confirmed email needed to see
-the data - see [Access](#access)) · **Status:** Phases 0-11 done, Phase 12 (deploy) finishing; see
-[PROGRESS.md](PROGRESS.md).
+the data - see [Access](#access)) · **Status:** complete - all 13 phases done, deployed and
+monitored; see [PROGRESS.md](PROGRESS.md).
 
 > ⚠️ **Not medical advice. Data from CDSCO public alerts.** An NSQ finding applies to one specific
 > batch, not to the whole product or manufacturer. "Not found" does not mean "guaranteed safe".
