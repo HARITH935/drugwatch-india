@@ -4007,6 +4007,8 @@ for a card).
       live `drugwatch-api-latest`, same account, confusingly similar name. Caught because the
       registration call kept succeeding (hit the live service) while no email ever arrived (its
       env vars were on the dead one); re-added on the correct service.
+      ✅ **Deleted 2026-12-06** (Harith): its address now answers 404 instead of 503; the live API
+      still answers 200.
     - **Verified with real sends, not inferred from config:**
       - Spring Boot path: a real `POST /api/v1/auth/register` to the live backend for
         `harithharith935@gmail.com` delivered "Someone tried to register with your address" with a
