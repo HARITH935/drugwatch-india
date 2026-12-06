@@ -2,8 +2,8 @@
 
 Live checklist. Update after every step. Full plan: [DRUGWATCH_PHASES.md](DRUGWATCH_PHASES.md).
 
-**Current phase:** Phase 12 — Deploy & harden. Free managed platforms (ADR 0021).
-**Next:** Step 7 — Brevo (steps 1-6 done: the whole system is live, auto-deploying only after CI passes, behind a pre-launch password at https://drugwatch-india.vercel.app).
+**Status:** ✅ All phases done (2026-12-06). Live at https://drugwatch-india.vercel.app, data for signed-in users with a confirmed email (ADR 0022).
+**Next:** nothing planned. Open housekeeping items are listed under Phase 12 step 9.
 
 ---
 
@@ -23,7 +23,7 @@ Live checklist. Update after every step. Full plan: [DRUGWATCH_PHASES.md](DRUGWA
 | 9 | Backend | ✅ Done |
 | 10 | LLM extraction | ✅ Done (done-when NOT met, by design) |
 | 11 | Frontend | ✅ Done |
-| 12 | Deploy & harden | 🟨 In progress |
+| 12 | Deploy & harden | ✅ Done |
 
 Legend: ⬜ Not started · 🟨 In progress · ✅ Done
 
@@ -4105,11 +4105,12 @@ for a card).
     - ⏳ **Open:** the monitor's 24-hour uptime fell from 94% to 91.6% between two readings, which
       the first cold start alone does not explain. Every check of mine since has been fast; the
       monitor's incident list will say whether anything else went down.
-- [ ] **Step 10 — final docs, demo video, public launch** (ADR 0022: a confirmed-email login replaces the shared password)
+- [x] **Step 10 — final docs, public launch; demo video dropped** (2026-12-06) (ADR 0022: a confirmed-email login replaces the shared password)
     - ✅ **The login wall is live** (merged as `e0a73d4`, deployed by CI). Plan was: 1 ADR 0022 +
       CLAUDE.md §7 · 2 lock the API · 3 lock Superset · 4 the website's login wall · 5 stranger
       test on all three addresses, then drop SITE_PASSWORD. All five done (below).
-    - ⏳ **Still open in step 10:** final docs, the demo video, the public launch itself.
+    - ✅ **Public launch = the login wall going live** (above): anyone can register, confirm their
+      email and use the site. **Demo video: dropped by Harith** - the live site is the demo.
     - ✅ **Docs 1 - README rewritten** (it still said "planning, nothing built"): live link, the
       login rule, what was actually built and where it runs, and the honest results - risk model
       only +0.011 PR-AUC over logistic regression, the LLM fallback failed its gate and is not in
@@ -4526,3 +4527,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-11-27 | A silent failure is worse than a loud one: two Superset init runs hung at 0% CPU with no error (Linux probes a quiet socket only after 2 hours). Adding `pool_pre_ping` + TCP keepalives did not fix the cause, it **made the cause sayable** - the next run named a DNS failure inside the container, from a `docker run` missing `--network drugwatch_default`. Fix the silence first, then the bug | `superset_config.py` |
 | 2026-12-05 | Login with a confirmed email replaces both the shared password and the wait for CDSCO's permission; the permission request stays open (not a licence) | ADR 0022 |
 | 2026-12-05 | Superset's Public role is empty: Flask-AppBuilder applies Public's grants to every user, so it is not a "strangers only" role - anything granted there is granted to all | `configure_public_role.py`, `configure_embedding.py` |
+| 2026-12-06 | Phase 12 closed. Demo video dropped (Harith): the deployed site is the demo. Docs finished as README + `docs/methodology.md` | Harith |
