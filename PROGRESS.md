@@ -4107,9 +4107,12 @@ for a card).
         change too** (verified by stashing it): `.env` has held `RISK_API_TOKEN` since step 2, so
         every call without a header got 401. CI never sets it, so CI stayed green. Tests now start
         with the token unset; 49 pass under the documented command.
-    - ⏳ **Open:** the monitor's 24-hour uptime fell from 94% to 91.6% between two readings, which
-      the first cold start alone does not explain. Every check of mine since has been fast; the
-      monitor's incident list will say whether anything else went down.
+    - ✅ **Closed 2026-12-06:** the monitor's 24-hour uptime fell from 94% to 91.6% between two
+      readings. The incident list since: **99.689% over 7 and 30 days, one incident** - 2026-12-05
+      13:03 IST, 5 m 4 s, i.e. one failed 5-minute check - and 100% over the last 24 h. No push,
+      CI run or deploy happened within hours of it, so it was not ours (a Render-side restart of
+      the free instance is the likely cause; Render does not say). Average response 358 ms.
+      Nothing to fix; the early low figures were the first cold starts in a short window.
 - [x] **Step 10 — final docs, public launch; demo video dropped** (2026-12-06) (ADR 0022: a confirmed-email login replaces the shared password)
     - ✅ **The login wall is live** (merged as `e0a73d4`, deployed by CI). Plan was: 1 ADR 0022 +
       CLAUDE.md §7 · 2 lock the API · 3 lock Superset · 4 the website's login wall · 5 stranger
