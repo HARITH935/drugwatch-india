@@ -51,10 +51,11 @@ $$;
 GRANT USAGE ON SCHEMA gold TO drugwatch_api;
 GRANT SELECT ON ALL TABLES IN SCHEMA gold TO drugwatch_api;
 
--- publish_gold.sh's --clean drops and recreates every gold table on each run, and a recreated
--- table carries no grants. Without this, the API would lose access to a mart the next time
--- gold was republished - which would surface as the batch checker returning nothing, in
--- production, at the worst possible moment.
+-- publish_gold.sh replaces every gold table on each run (but never the schema itself - see its
+-- comment), and each recreated table carries no grants of its own. Without this rule, the API
+-- would lose access to a mart the next time gold was republished - which would surface as the
+-- batch checker returning nothing, in production, at the worst possible moment.
+-- The rule belongs to the schema: dropping the schema drops it too (the 2026-12-06 incident).
 ALTER DEFAULT PRIVILEGES IN SCHEMA gold GRANT SELECT ON TABLES TO drugwatch_api;
 
 -- --------------------------------------------------------------------------- its own tables: own

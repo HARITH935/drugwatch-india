@@ -32,7 +32,7 @@ tablets has no practical way to check whether that exact batch failed.
   quality** ([model card](docs/model-card.md)).
 - **Watchlist emails** when a watched medicine appears in a new monthly alert.
 
-The archive holds **7,126 findings** (Jan 2019 - Sep 2026 from CDSCO's portal, plus older alert
+The archive holds **7,449 findings** (Jan 2019 - Oct 2026 from CDSCO's portal, plus older alert
 PDFs), refreshed by a monthly pipeline.
 
 ## How it works

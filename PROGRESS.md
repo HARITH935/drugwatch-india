@@ -4179,6 +4179,44 @@ for a card).
       - **UptimeRobot website monitor added** for `https://drugwatch-india.vercel.app` (deferred
         from step 9: the old password answered 401; the home page is public now and answers 200).
 
+### After launch: monthly updates (plan approved 2026-12-06)
+Found by Harith: the batch checker said "not found" for **Telenova / CT26006**, which CDSCO's
+portal lists in the **October 2026** alert. The live data stopped at September because the
+pipeline only runs on the Mac and publishing is manual. Plan: **A** load October now; **B** run
+the monthly update on GitHub Actions so it happens without the Mac (Harith's choice).
+
+- [x] **A. October 2026 loaded and live** (2026-12-06)
+    - `dags test monthly_pipeline 2026-11-10`: success, 10/10 tasks, GE passed, dbt 95/95, 1 raw
+      file added, silver **7,126 -> 7,449** (+323 = October; the portal lists 324, one dropped by
+      the placeholder/duplicate rules). Note: in Airflow 3 a manual run's `data_interval_start` is
+      the logical date itself, so it asked for 2026-11 (0 rows, not published yet) and 2026-10.
+    - `publish_gold.sh`: all 17 tables' counts matched. `offsite push`: 2 objects up.
+    - Live: `/alerts/latest` shows 2026-10 (323 findings, 50 labs); **Telmisartan + CT26006 ->
+      FLAGGED**, October 2026, "Description", FDAL Mumbai, with the CDSCO link.
+    - 🐛 **Incident - the publish broke the live site** (~10 min of HTTP 500 on every data
+      endpoint, 2026-12-06 ~13:30-13:45 UTC). `pg_restore --clean` ran `DROP SCHEMA gold`, which
+      also drops the schema's USAGE grants and its `ALTER DEFAULT PRIVILEGES` rules - so the
+      comment in `neon_api_role.sql` ("default privileges survive a republish") was wrong. It
+      had never been tested: every earlier publish was followed by re-running the role scripts.
+      Restored by hand (the gold lines of `neon_*.sql` only); API 200 again, Superset's guest
+      dashboard query returns rows again.
+    - ✅ **Fixed in `publish_gold.sh`:** restore everything except the `SCHEMA - gold` entry
+      (`--use-list`), so only tables are replaced and the schema keeps its rules; then **refuse
+      success** unless `drugwatch_api` and `superset_reader` can read every gold table. Tested on
+      a local Neon-shaped database: the old script, run twice, left both roles unable to read
+      (the bug reproduced); the new one, run twice, kept both; with a grant removed it exits 1.
+      **Not yet proven on real Neon:** two re-runs stalled mid-upload (Docker Desktop's network
+      after the Mac slept - the container sent no bytes for minutes, then Docker itself started
+      returning 500). Each was aborted safely: one transaction, so the live data never changed;
+      the abandoned Neon session was terminated so it held no locks. B's first cloud run proves it.
+    - ⚠️ **Found: brand names are lost for portal rows.** CDSCO's portal sends the brand
+      separately (`str_brand_name` = "Telenova Tablets"); `brand_generic.py` keeps it in bronze as
+      `brand_name` and says "reconciling the two is left to dbt", but `build_silver` selects only
+      `split_brand_name`, so the portal's brand never reaches silver, and the API searches
+      `product_name` only. So **"Telenova" finds nothing; "Telmisartan" finds it.** Fix pending
+      Harith's OK.
+- [ ] **B. Monthly update on GitHub Actions** - B1 (can GitHub reach CDSCO?) next.
+
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
 

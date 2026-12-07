@@ -42,9 +42,10 @@ $$;
 GRANT USAGE ON SCHEMA gold TO superset_reader;
 GRANT SELECT ON ALL TABLES IN SCHEMA gold TO superset_reader;
 
--- publish_gold.sh's --clean drops and recreates every gold table on each run, and a recreated
--- table carries no grants. Without this, the Space's dashboards would go blank the next time
--- gold was republished.
+-- publish_gold.sh replaces every gold table on each run (but never the schema itself - see its
+-- comment), and each recreated table carries no grants of its own. Without this rule, the
+-- dashboards would go blank the next time gold was republished.
+-- The rule belongs to the schema: dropping the schema drops it too (the 2026-12-06 incident).
 ALTER DEFAULT PRIVILEGES IN SCHEMA gold GRANT SELECT ON TABLES TO superset_reader;
 
 -- Said explicitly rather than relied on: nothing outside gold, no writes anywhere. (Only

@@ -43,12 +43,38 @@ docker compose exec -T -e PGPASSWORD="$POSTGRES_PASSWORD" postgres \
 
 echo "restoring into Neon..."
 docker compose cp /tmp/drugwatch-gold.dump postgres:/tmp/drugwatch-gold.dump
+# Restore everything in the dump EXCEPT the `CREATE SCHEMA gold` entry. With that entry, --clean
+# runs DROP SCHEMA gold first, and dropping the schema also drops its USAGE grants and its
+# ALTER DEFAULT PRIVILEGES rules (infra/postgres/neon_*.sql) - which is how the 2026-12-06
+# publish left the live API and Superset unable to read anything (HTTP 500) until the grants
+# were put back by hand. Without it, only the tables are dropped and recreated; the schema and
+# its rules stay, so the recreated tables get SELECT for both read-only roles automatically.
+docker compose exec -T postgres sh -c \
+  "pg_restore --list /tmp/drugwatch-gold.dump | grep -v ' SCHEMA - gold ' > /tmp/drugwatch-gold.list"
 docker compose exec -T postgres \
-  pg_restore --dbname="$NEON_DATABASE_URL" \
+  pg_restore --dbname="$NEON_DATABASE_URL" --use-list=/tmp/drugwatch-gold.list \
     --single-transaction --clean --if-exists --no-owner --no-privileges \
     /tmp/drugwatch-gold.dump
-docker compose exec -T postgres rm -f /tmp/drugwatch-gold.dump
+docker compose exec -T postgres rm -f /tmp/drugwatch-gold.dump /tmp/drugwatch-gold.list
 rm -f /tmp/drugwatch-gold.dump
+
+# A copy nobody can read is a broken site, not a success: check that both read-only roles can
+# read every gold table before saying "done" (has_table_privilege includes schema USAGE).
+echo "read access for the API and Superset roles, every gold table:"
+unreadable=$(docker compose exec -T postgres psql "$NEON_DATABASE_URL" -tAc "
+  select c.relname || ' (' || r.role || ')'
+  from pg_class c
+  join pg_namespace n on n.oid = c.relnamespace and n.nspname = 'gold'
+  cross join (values ('drugwatch_api'), ('superset_reader')) as r(role)
+  where c.relkind in ('r', 'v', 'm')
+    and not (has_schema_privilege(r.role, 'gold', 'usage')
+             and has_table_privilege(r.role, c.oid, 'select'))")
+if [ -n "$unreadable" ]; then
+  echo "NOT readable - the live site cannot see these:" >&2
+  echo "$unreadable" >&2
+  exit 1
+fi
+echo "  ok: drugwatch_api and superset_reader can read every gold table"
 
 echo "row counts (local vs Neon), every gold table - not a hand-picked sample:"
 tables=$(docker compose exec -T -e PGPASSWORD="$POSTGRES_PASSWORD" postgres \
