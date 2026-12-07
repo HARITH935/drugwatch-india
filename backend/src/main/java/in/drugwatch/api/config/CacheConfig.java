@@ -19,9 +19,9 @@ import org.springframework.data.redis.serializer.RedisSerializationContext;
 /**
  * Redis caching for the public lookups (plan §9 step 6).
  *
- * <p><b>Cache keys carry the data's alert month</b> (see {@link
- * in.drugwatch.api.shared.DataVersionKeyGenerator}), so a monthly warehouse load invalidates every
- * entry by itself. The alternative - a scheduled flush, or an endpoint Airflow calls after a run -
+ * <p><b>Cache keys carry the data's version and the code's</b> (see {@link
+ * in.drugwatch.api.shared.DataVersionKeyGenerator}), so publishing gold or deploying a new build
+ * invalidates every entry by itself. The alternative - a scheduled flush, or an endpoint Airflow calls after a run -
  * is another moving part that can fail silently, and its failure mode is the worst one available:
  * the site serving last month's answers while claiming to be current.
  *
@@ -47,9 +47,8 @@ public class CacheConfig {
 
     /** How long each cache keeps an entry, and what it is allowed to hold. */
     private static final Map<String, Duration> LIFETIMES = Map.of(
-            // The archive is rebuilt monthly, so six hours is a compromise: long enough to absorb
-            // a traffic spike on one medicine, short enough that a correction reaches readers the
-            // same day even if the alert month has not changed.
+            // Long enough to absorb a traffic spike on one medicine. A correction does not wait
+            // for this to run out: a republish changes the key itself (DataVersion).
             DRUG_PAGES, Duration.ofHours(6),
             MANUFACTURER_PAGES, Duration.ofHours(6),
             // Searches are cheap to recompute and far more varied, so a shorter life stops one

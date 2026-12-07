@@ -4244,8 +4244,8 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
       - Same cause, worse effect, caught before it happened: a drug page cached by the old API
         (6 h) has no `brandNames`, and the website reads `brandNames.length`. None was cached at
         the time; `DrugSummary` now turns a missing list into an empty one, with a test.
-      - ⚠️ Open: cache keys know the data month but not the code version or a same-month
-        republish, so any change to a response's meaning can be served stale for up to 6 h.
+      - ~~Open: cache keys know the data month but not the code version or a same-month
+        republish~~ - fixed, see D below.
 - [x] **B. Monthly update** - ❌ **B1: GitHub cannot reach CDSCO.** Two runs of
       `cdsco-reachability.yml`: no TCP connection at all (`connect=0`, cut at 30 s), while the Mac
       connects in ~1 s - CDSCO drops traffic from GitHub's network. ADR 0003: never disguise the
@@ -4293,6 +4293,24 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
         asynchronous; the installer now waits until the old job is gone.
     - ⚠️ Still true: nothing runs while the Mac is off or asleep; the update lands at the next
       login after the 10th.
+- [x] **D. Cache keys know every publish and every deploy** (2026-12-07, Harith: "ok")
+    - Before: `drugPages::2026-10:page:[d1]` - only a NEW month changed the key, so a same-month
+      republish (the brand fix) and a deploy that changed a response's shape both served old
+      answers for up to 6 h (fixed by hand that day by deleting keys).
+    - Now: `drugPages::2026-10.96519:b1796648400:page:[d1]`.
+      - **`.96519`** is the fact table's OID (Postgres's internal id for it). `publish_gold.sh`
+        and `dbt build` drop and recreate every gold table, and a new table gets a new OID - so
+        every publish is a new version, even a hand-run one. Chosen over a "built at" column from
+        dbt: no change to the pipeline or the gold contract. Checked as `drugwatch_api`: the role
+        can read it (`regclass` needs only schema USAGE).
+      - **`b1796648400`** is the build time from `build-info.properties` (Spring Boot Maven
+        plugin), so each deployed image starts with fresh keys.
+    - 🐛 First version wrote **1980-02-01** as the build time: Spring Boot pins it for
+      reproducible builds, so every deploy would have had the same keys. The test only checked
+      the shape. Fixed with `<time>${maven.build.timestamp}</time>`; the test now rejects a date
+      before 2026, and fails with the fix removed (mutation-checked).
+    - 2 new tests (a same-month republish - the fixture drops and recreates the table exactly as
+      publishing does - and the build stamp); 227 backend tests pass.
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
@@ -4657,3 +4675,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-07 | CDSCO refuses GitHub's runners (no TCP connection); the monthly update stays on the Mac rather than routing around the block (ADR 0003) | `cdsco-reachability.yml` |
 | 2026-12-07 | The monthly DAG publishes gold to Neon and backs raw up off-site by itself; the restore is killed after 10 min (pg_restore ignores server-side timeouts) | ADR 0021 amendment, `monthly_pipeline.py` |
 | 2026-12-07 | A launchd login job starts Docker + Airflow on the Mac; `monthly_pipeline` unpaused (it had never been able to run on schedule). First scheduled run succeeded end to end, after a JAVA_HOME fix | `infra/mac/`, ADR 0021 amendment |
+| 2026-12-07 | Cache keys carry the gold table's OID (changes on every publish) and the build time (changes on every deploy), not just the alert month | `DataVersion`, `DataVersionKeyGenerator` |

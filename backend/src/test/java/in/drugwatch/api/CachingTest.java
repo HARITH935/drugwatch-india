@@ -5,6 +5,7 @@ import static org.awaitility.Awaitility.await;
 
 import in.drugwatch.api.drugs.domain.DrugService;
 import in.drugwatch.api.shared.DataVersion;
+import in.drugwatch.api.shared.DataVersionKeyGenerator;
 import java.time.Duration;
 import java.util.Set;
 import javax.sql.DataSource;
@@ -39,6 +40,9 @@ class CachingTest {
     @Autowired
     DataSource dataSource;
 
+    @Autowired
+    DataVersionKeyGenerator keys;
+
     private Set<String> cacheKeys() {
         return redis.keys("drugPages*");
     }
@@ -65,11 +69,16 @@ class CachingTest {
      * made this class fail on roughly every other run, a different test each time. Two seconds is
      * a ceiling, not a delay: the wait returns as soon as the entry is there.
      */
-    private Set<String> awaitCached(String monthPrefix) {
+    private Set<String> awaitCached(String keyPart) {
         await().atMost(Duration.ofSeconds(2))
                 .untilAsserted(() -> assertThat(cacheKeys())
-                        .anySatisfy(key -> assertThat(key).contains(monthPrefix)));
+                        .anySatisfy(key -> assertThat(key).contains(keyPart)));
         return cacheKeys();
+    }
+
+    /** The key {@code drugs.page(id)} is cached under right now: data version, build, page. */
+    private String pageKey(String id) {
+        return dataVersion.current() + ":" + keys.build() + ":page:[" + id + "]";
     }
 
     @Test
@@ -90,14 +99,16 @@ class CachingTest {
 
         drugs.page("d1");
 
-        awaitCached("2026-03:page:[d1]");
+        assertThat(dataVersion.current()).startsWith("2026-03.");
+        awaitCached(pageKey("d1"));
     }
 
     @Test
     void a_new_alert_month_makes_the_old_entries_unreachable() {
         clearDrugPages();
         drugs.page("d1");
-        Set<String> before = awaitCached("2026-03:page:[d1]");
+        String oldKey = pageKey("d1");
+        Set<String> before = awaitCached(oldKey);
 
         // The monthly load: a newer alert month appears in the warehouse.
         JdbcClient.create(dataSource).sql("""
@@ -109,15 +120,57 @@ class CachingTest {
                         """).update();
         // The hold is zero in tests (see application.properties), so the next call already sees
         // the new month - no waiting, and no dependence on timing.
-        assertThat(dataVersion.current()).isEqualTo("2026-04");
+        assertThat(dataVersion.current()).startsWith("2026-04.");
 
         drugs.page("d1");
 
         // Asserted as "the new month's key exists and the old one is no longer asked for",
         // rather than by counting keys: other test classes share this Redis and flush it, so a
         // count is not a stable thing to assert. The property is what matters anyway.
-        assertThat(before).anySatisfy(key -> assertThat(key).contains("2026-03"));
-        awaitCached("2026-04:page:[d1]");
+        assertThat(before).anySatisfy(key -> assertThat(key).contains("2026-03."));
+        assertThat(pageKey("d1")).isNotEqualTo(oldKey);
+        awaitCached(pageKey("d1"));
+    }
+
+    @Test
+    void a_republish_in_the_same_month_makes_the_old_entries_unreachable() {
+        // 2026-12-07: a fix to gold was published without a new alert month, and the API went on
+        // serving the old answers from Redis, because the key - the month - had not changed.
+        clearDrugPages();
+        drugs.page("d1");
+        String oldKey = pageKey("d1");
+        awaitCached(oldKey);
+
+        // What publish_gold.sh does on Neon: drop the table and create it again, same month.
+        JdbcClient.create(dataSource).sql("""
+                        CREATE TABLE gold.fact_nsq_sample_republished AS TABLE gold.fact_nsq_sample;
+                        DROP TABLE gold.fact_nsq_sample CASCADE;
+                        ALTER TABLE gold.fact_nsq_sample_republished RENAME TO fact_nsq_sample;
+                        """).update();
+
+        assertThat(dataVersion.current()).startsWith("2026-03.");
+        assertThat(pageKey("d1")).isNotEqualTo(oldKey);
+
+        drugs.page("d1");
+
+        awaitCached(pageKey("d1"));
+    }
+
+    @Test
+    void the_cache_key_carries_the_build() {
+        // A deploy that changes what an answer contains must not be served JSON written by the
+        // previous build. Maven writes build-info.properties on every build, so tests see it too.
+        assertThat(keys.build()).matches("b\\d+");
+        // Not Spring Boot's fixed reproducible-build date (1980-02-01), which would give every
+        // deploy the same keys - the first version of this change wrote exactly that.
+        long builtAt = Long.parseLong(keys.build().substring(1));
+        assertThat(builtAt)
+                .isGreaterThan(java.time.Instant.parse("2026-01-01T00:00:00Z").getEpochSecond());
+        clearDrugPages();
+
+        drugs.page("d1");
+
+        awaitCached(":" + keys.build() + ":page:[d1]");
     }
 
     @Test
@@ -126,7 +179,7 @@ class CachingTest {
         var first = drugs.page("d1");
         // Wait for the entry to land before deleting the row: otherwise the second call can miss a
         // write still in flight, go to the database, and fail for a reason unrelated to caching.
-        awaitCached("2026-03:page:[d1]");
+        awaitCached(pageKey("d1"));
 
         // Delete the row the page is built from. A cached answer survives; an uncached one would
         // now throw NotFoundException - which is how this proves the cache was used rather than
@@ -141,7 +194,7 @@ class CachingTest {
     }
 
     @Test
-    void the_data_version_is_the_newest_alert_month() {
-        assertThat(dataVersion.current()).isEqualTo("2026-03");
+    void the_data_version_is_the_newest_alert_month_and_the_table_identity() {
+        assertThat(dataVersion.current()).matches("2026-03\\.\\d+");
     }
 }
