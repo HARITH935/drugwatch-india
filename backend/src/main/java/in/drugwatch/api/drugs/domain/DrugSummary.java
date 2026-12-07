@@ -16,4 +16,12 @@ public record DrugSummary(
         List<String> drugClasses,
         long findings,
         String firstAlertMonth,
-        String lastAlertMonth) {}
+        String lastAlertMonth) {
+
+    public DrugSummary {
+        // Never null, even when Redis hands back a summary cached before this field existed (the
+        // cache keeps a drug page for 6 hours across deploys): the website reads
+        // brandNames.length, and a null there would crash the page instead of showing no brands.
+        brandNames = brandNames == null ? List.of() : List.copyOf(brandNames);
+    }
+}

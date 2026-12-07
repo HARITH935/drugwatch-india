@@ -6,6 +6,7 @@ import in.drugwatch.api.alerts.domain.AlertService;
 import in.drugwatch.api.drugs.domain.DrugService;
 import in.drugwatch.api.manufacturers.domain.ManufacturerService;
 import in.drugwatch.api.shared.NotFoundException;
+import java.util.List;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -68,6 +69,24 @@ class PublicEndpointsTest {
             assertThat(drug.productName()).isEqualTo("Telvorin Tablets IP 40 mg");
             assertThat(drug.brandNames()).containsExactly("Quenova Tablets");
         });
+    }
+
+    @Test
+    void a_summary_cached_before_brands_existed_still_has_a_brand_list() {
+        // Jackson fills a field missing from an old cached JSON with null.
+        var summary = new in.drugwatch.api.drugs.domain.DrugSummary(
+                "d1",
+                "Zyntophil Tablets IP 40 mg",
+                null,
+                null,
+                "Tablet",
+                List.of(),
+                List.of(),
+                1,
+                "2026-03",
+                "2026-03");
+
+        assertThat(summary.brandNames()).isEmpty();
     }
 
     @Test

@@ -4234,6 +4234,18 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
       drug pages. 73 unit tests, 18/18 batch + drug e2e.
     - Order kept safe: gold (with the new column) published to Neon **before** the code, so the
       running API never asked for a column that wasn't there.
+    - **Live 2026-12-07** (CI green, all 17 jobs, deployed): **Telenova + CT26006 -> FLAGGED**,
+      "Telmisartan Tablets IP 40 mg | Brand: Telenova Tablets | Oct 2026 | Description", with
+      the CDSCO link; drug search "Telenova" -> the product with its 7 reported brands.
+      - First live check still said NOT_FOUND: the API's Redis cache (30 min for searches) held
+        the answer from before the fix - its keys carry the alert month, and the month hadn't
+        changed. Deleted the 3 stale search entries in Upstash (a one-off script, verified TLS);
+        no other cache touched.
+      - Same cause, worse effect, caught before it happened: a drug page cached by the old API
+        (6 h) has no `brandNames`, and the website reads `brandNames.length`. None was cached at
+        the time; `DrugSummary` now turns a missing list into an empty one, with a test.
+      - ⚠️ Open: cache keys know the data month but not the code version or a same-month
+        republish, so any change to a response's meaning can be served stale for up to 6 h.
 - [ ] **B. Monthly update** - ❌ **B1: GitHub cannot reach CDSCO.** Two runs of
       `cdsco-reachability.yml`: no TCP connection at all (`connect=0`, cut at 30 s), while the Mac
       connects in ~1 s - CDSCO drops traffic from GitHub's network. ADR 0003: never disguise the
