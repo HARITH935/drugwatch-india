@@ -169,7 +169,9 @@ export function DashboardEmbed({
         ref={mountRef}
         role="tabpanel"
         hidden={phase === "waking" || phase === "failed"}
-        className="h-[720px] w-full overflow-hidden rounded-(--radius-lg) border border-border"
+        // The SDK inserts a bare <iframe> and leaves sizing to the page; unstyled, a browser
+        // draws it at its default 300x150 px - a small box in the corner (seen live 2026-12-07).
+        className="h-[720px] w-full overflow-hidden rounded-(--radius-lg) border border-border [&>iframe]:h-full [&>iframe]:w-full [&>iframe]:border-0"
       />
     </div>
   );

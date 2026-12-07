@@ -4375,6 +4375,25 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
       retry doesn't add wakes (a failed visit woke Superset anyway); it makes them succeed.
       Watch Render's usage page near month end; the lasting fixes are drawing the charts in the
       website or a paid Superset (both offered, not chosen).
+- [x] **H. The live dashboards were empty - and probably always had been** (2026-12-07)
+    - Harith, once Superset was awake: "dashboard is loaded but it is empty". Server side was
+      fine (`public_access_test.py --render`: guest token, dashboard, chart data all 200). So I
+      signed in on the live site with the E2E test reader in a real browser (Playwright script,
+      kept out of the repo) and read the console: **"Framing ... violates frame-ancestors 'self'
+      http://localhost:3100"**. `superset_config.py` reads `SITE_URL` with a local-dev fallback,
+      and `SITE_URL` had been set on the API's Render service (email links) but never on
+      Superset's - so every browser refused the iframe. Phase 11/12 could only check the iframe
+      locally, where localhost IS the right answer; nothing ever loaded it on the live site.
+    - **Fix 1 (Harith, Render):** `SITE_URL=https://drugwatch-india.vercel.app` on the Superset
+      service. Verified from its headers: `frame-ancestors 'self' https://drugwatch-india.vercel.app`.
+    - **Fix 2:** in production `superset_config.py` now **refuses to start** unless `SITE_URL` is
+      an https address (checked: unset -> refuses, `http://localhost:3100` -> refuses, the real
+      one -> loads). Pushed only after Fix 1 was live, or the deploy would have stopped Superset.
+    - **Fix 3:** the SDK inserts a bare `<iframe>` and the page never sized it, so it was 300x150
+      px (measured in the live page). `DashboardEmbed` now stretches it to its 720 px box.
+    - ⚠️ **Every push redeploys all four services** (CI's deploy job calls every hook), so each
+      website-only change also starts Superset and the risk service for >= 15 min of free hours -
+      ~6-8 pushes today. Next: deploy only the services whose files changed (needs Harith's OK).
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
@@ -4743,3 +4762,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-07 | Company search ranks by name closeness, never by report count - a count-first list would read as "worst offenders" (CLAUDE.md §6) | `ManufacturerService.search` |
 | 2026-12-07 | One search page: batch check + one name box for medicines AND companies; old search URLs redirect | `frontend/src/app/search/page.tsx` |
 | 2026-12-07 | Dashboards wait for a sleeping Superset (retry every 5 s, up to 3 min, then Try again) instead of failing after 6 s; Render's free-hour budget (~6 h spare in a 31-day month) recorded as a risk | `DashboardEmbed.tsx` |
+| 2026-12-07 | Live dashboards were empty: `SITE_URL` was never set on Superset's Render service, so frame-ancestors named localhost. Set it; production Superset now refuses to start without it; the iframe is sized | `superset_config.py`, `DashboardEmbed.tsx` |

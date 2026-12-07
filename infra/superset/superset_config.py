@@ -150,6 +150,16 @@ if IS_PRODUCTION:
     # wakes the service.
     if _upstash_url:
         RATELIMIT_STORAGE_URI = _upstash_url
+    # No silent fallback here. SITE_URL was never set on Render, so frame-ancestors fell back to
+    # http://localhost:3100 and every browser refused to show the dashboards inside the live site:
+    # an empty box, with the only error in the reader's browser console (found 2026-12-07). A
+    # Superset that refuses to start is noticed at once; an empty iframe was not, for days.
+    _site_url = os.environ.get("SITE_URL", "")
+    if not _site_url.startswith("https://"):
+        raise RuntimeError(
+            "SITE_URL must be the public website's https:// address in production - it is the"
+            f" only site allowed to embed these dashboards (got {_site_url!r})"
+        )
     TALISMAN_CONFIG = {
         "force_https": True,
         "session_cookie_secure": True,
@@ -168,7 +178,7 @@ if IS_PRODUCTION:
             "font-src": ["'self'", "data:"],
             "connect-src": "'self'",
             "object-src": "'none'",
-            "frame-ancestors": ["'self'", os.environ.get("SITE_URL", "http://localhost:3100")],
+            "frame-ancestors": ["'self'", _site_url],
         },
     }
 WTF_CSRF_ENABLED = True
