@@ -16,17 +16,9 @@ export async function SiteHeader() {
           DrugWatch India
         </Link>
         <div className="flex flex-wrap items-center gap-4 text-sm">
-          <Link
-            href="/drugs/search"
-            className="text-accent-foreground underline underline-offset-2"
-          >
-            Find a medicine
-          </Link>
-          <Link
-            href="/manufacturers/search"
-            className="text-accent-foreground underline underline-offset-2"
-          >
-            Find a company
+          {/* One link for every search - batch, medicine and company (/search). */}
+          <Link href="/search" className="text-accent-foreground underline underline-offset-2">
+            Search
           </Link>
           <Link href="/dashboards" className="text-accent-foreground underline underline-offset-2">
             Dashboards

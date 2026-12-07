@@ -34,9 +34,11 @@ test("a stranger's batch check goes via login and lands on the result", async ({
 
 test("a stranger is sent to log in from every data page", async ({ page }) => {
   for (const path of [
+    "/search",
+    // The old search addresses redirect to /search first, then meet the same wall.
     "/drugs/search",
-    "/drugs/d1",
     "/manufacturers/search",
+    "/drugs/d1",
     "/manufacturers/m1",
     "/dashboards",
   ]) {
@@ -56,7 +58,7 @@ test("an account whose email is not confirmed is asked to confirm it", async ({ 
   await expect(
     page.getByRole("heading", { name: "Confirm your email to see the alerts" }),
   ).toBeVisible();
-  await page.goto("/drugs/search?q=Zyntophil");
+  await page.goto("/search?q=Zyntophil");
   await expect(page).toHaveURL("/confirm-email");
   await expect(page.getByRole("heading", { name: "Confirm your email first" })).toBeVisible();
 });

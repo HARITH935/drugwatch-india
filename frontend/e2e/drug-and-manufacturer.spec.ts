@@ -44,41 +44,34 @@ test("an unknown manufacturer id is a real 404 too", async ({ page }) => {
   expect(response?.status()).toBe(404);
 });
 
-test("searching for a medicine from the header finds it", async ({ page }) => {
+test("one search box finds medicines and companies together", async ({ page }) => {
   await page.goto("/");
 
-  // "Medicine name" also labels the home page's OWN batch-search field (BatchSearchForm), so
-  // filling before this client-side navigation actually lands would silently fill THAT input
-  // instead - explicitly waiting for the URL, not just the click, is what makes this reliable.
+  // Wait for the URL, not just the click: filling before this client-side navigation lands
+  // would fill the home page's own batch form instead.
   await Promise.all([
-    page.waitForURL(/\/drugs\/search$/),
-    page.getByRole("link", { name: "Find a medicine" }).click(),
+    page.waitForURL(/\/search$/),
+    page.getByRole("link", { name: "Search", exact: true }).click(),
   ]);
-  await page.getByLabel("Medicine name").fill("Zyntophil");
-  // A real <form> submit, not client-side routing - same reasoning, waiting for the URL itself.
-  await Promise.all([
-    page.waitForURL(/\/drugs\/search\?q=/),
-    page.getByRole("button", { name: "Search" }).click(),
-  ]);
+  // The batch check is on the same page.
+  await expect(page.getByRole("button", { name: "Check this batch" })).toBeVisible();
 
+  await page.getByLabel("Medicine or company name").fill("Zyntophil");
+  await Promise.all([
+    page.waitForURL(/\/search\?q=Zyntophil/),
+    page.getByRole("button", { name: "Search", exact: true }).click(),
+  ]);
   await expect(page.getByRole("link", { name: "Zyntophil Tablets 500 mg" })).toBeVisible();
-});
+  await expect(page.getByText("No company name matched")).toBeVisible();
 
-test("searching for a company from the header reaches its page", async ({ page }) => {
-  await page.goto("/");
-
-  // Wait for the URL, not just the click - same reason as the medicine search above.
+  // A company typed into the same box - the mistake two separate boxes invited.
+  await page.getByLabel("Medicine or company name").fill("Marvex");
   await Promise.all([
-    page.waitForURL(/\/manufacturers\/search$/),
-    page.getByRole("link", { name: "Find a company" }).click(),
+    page.waitForURL(/\/search\?q=Marvex/),
+    page.getByRole("button", { name: "Search", exact: true }).click(),
   ]);
-  await page.getByLabel("Company name").fill("Marvex");
-  await Promise.all([
-    page.waitForURL(/\/manufacturers\/search\?q=/),
-    page.getByRole("button", { name: "Search" }).click(),
-  ]);
-
-  // Counts are worded as reporting history, and "no match" is never "safe" (CLAUDE.md §6).
+  await expect(page.getByText("No medicine name matched")).toBeVisible();
+  // Counts are worded as reporting history, and "not listed" is never "safe" (CLAUDE.md §6).
   await expect(page.getByText("1 batch reported")).toBeVisible();
   await expect(
     page.getByText(/does not mean its medicines were tested and found safe/),
@@ -87,4 +80,14 @@ test("searching for a company from the header reaches its page", async ({ page }
   await page.getByRole("link", { name: "Marvex Labs" }).click();
   await expect(page).toHaveURL(/\/manufacturers\/m1$/);
   await expect(page.getByRole("heading", { name: "Marvex Labs" })).toBeVisible();
+});
+
+test("the old search addresses still work", async ({ page }) => {
+  await page.goto("/drugs/search?q=Zyntophil");
+  await expect(page).toHaveURL(/\/search\?q=Zyntophil$/);
+  await expect(page.getByRole("link", { name: "Zyntophil Tablets 500 mg" })).toBeVisible();
+
+  await page.goto("/manufacturers/search?q=Marvex");
+  await expect(page).toHaveURL(/\/search\?q=Marvex$/);
+  await expect(page.getByRole("link", { name: "Marvex Labs" })).toBeVisible();
 });

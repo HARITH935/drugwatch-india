@@ -24,8 +24,9 @@ tablets has no practical way to check whether that exact batch failed.
 - **Batch checker:** enter a medicine name and batch number and see whether it appears in any
   alert, with the alert month, failure reason, testing lab and a link to the original CDSCO
   document. A miss says what the archive covers, never "safe".
-- **Drug and manufacturer pages:** every reported batch, with its source. Find either by name
-  (search matches brands, and every spelling CDSCO printed for a company).
+- **Drug and manufacturer pages:** every reported batch, with its source. One search page
+  checks a batch and finds medicines and companies from a single box (it matches brands, and
+  every spelling CDSCO printed for a company).
 - **Dashboards** (Superset, embedded in the site): reporting by manufacturer, by state, spurious
   drugs, and by drug class.
 - **Manufacturer risk score:** a LightGBM estimate of how likely a manufacturer is to be named in

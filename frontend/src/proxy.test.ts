@@ -75,13 +75,7 @@ describe("a stranger", () => {
   });
 
   it("is stopped on every data page, not just one", async () => {
-    for (const path of [
-      "/drugs/search",
-      "/drugs/d1",
-      "/manufacturers/m1",
-      "/dashboards",
-      "/watchlist",
-    ]) {
+    for (const path of ["/search", "/drugs/d1", "/manufacturers/m1", "/dashboards", "/watchlist"]) {
       const response = await gate(request(path), backend().renew);
       expect(response.status, path).toBe(307);
     }

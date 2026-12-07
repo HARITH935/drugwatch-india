@@ -44,7 +44,7 @@ test("logging in, then out, round-trips the header's session state", async ({ pa
 
   // A page navigation while still logged in keeps showing the logged-in header - the session
   // lives in a cookie, not in client-side state that a fresh page load would lose.
-  await page.goto("/drugs/search");
+  await page.goto("/search");
   await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
 
   await page.getByRole("button", { name: "Log out" }).click();

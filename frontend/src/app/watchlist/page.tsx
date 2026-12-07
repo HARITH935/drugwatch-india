@@ -104,7 +104,7 @@ export default async function WatchlistPage({ searchParams }: PageProps<"/watchl
                 className="border-b border-border pb-2 last:border-0"
               >
                 <Link
-                  href={`/drugs/search?q=${encodeURIComponent(notification.term)}`}
+                  href={`/search?q=${encodeURIComponent(notification.term)}`}
                   className="font-medium text-accent-foreground underline underline-offset-2"
                 >
                   {notification.term}

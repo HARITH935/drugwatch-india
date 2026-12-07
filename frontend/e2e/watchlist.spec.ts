@@ -54,7 +54,7 @@ test("notification history shows what was already sent, linked to a search", asy
   await expect(page.getByText(/3 batches in the February 2026 alert/)).toBeVisible();
 
   await link.click();
-  await expect(page).toHaveURL(/\/drugs\/search\?q=Zyntophil/);
+  await expect(page).toHaveURL(/\/search\?q=Zyntophil/);
 });
 
 test("the header's Watchlist link only appears once logged in", async ({ page }) => {

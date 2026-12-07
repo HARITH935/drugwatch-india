@@ -4333,6 +4333,23 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
       2,734 rows. Website: 73 unit; browser 142 passed (a click-through, login wall, WCAG + no
       phone overflow for both new pages). One existing watchlist browser test failed once and
       passed on retry - unrelated, noted.
+- [x] **F. One search page** (2026-12-07, Harith: separate links "not look good" -> "go")
+    - Seen live straight after E: Harith typed a company ("Century Nova") into the medicine box
+      and was told nothing matched. Two boxes invited exactly that mistake.
+    - **`/search`:** the batch check on top; below it ONE name box that asks the API for
+      medicines and companies at the same time (`Promise.allSettled`, so one search being down
+      still shows the other) and lists both, each with its count. Header: one "Search" link
+      instead of "Find a medicine" + "Find a company". Website only - the API already had both.
+    - Old addresses keep working: `/drugs/search` and `/manufacturers/search` redirect to
+      `/search` (query passed through; 307, not a browser-cached 308). Redirects run before the
+      login wall, so a stranger is still stopped (tested). The watchlist's links now point at
+      `/search`.
+    - Tests: 73 unit; browser 138 passed (one box finds a medicine, then a company typed into
+      the same box, then its page; old addresses redirect; login wall; WCAG + no phone
+      overflow for the new page in 3 states).
+    - ⚠️ Found, not fixed: the e2e stub keeps one in-memory watchlist shared by the desktop and
+      mobile runs, which run at the same time - so "watching the same term twice" can see the
+      other run's watch and fail. It passes on retry; it's the flaky test noted in E.
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
@@ -4699,3 +4716,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-07 | A launchd login job starts Docker + Airflow on the Mac; `monthly_pipeline` unpaused (it had never been able to run on schedule). First scheduled run succeeded end to end, after a JAVA_HOME fix | `infra/mac/`, ADR 0021 amendment |
 | 2026-12-07 | Cache keys carry the gold table's OID (changes on every publish) and the build time (changes on every deploy), not just the alert month | `DataVersion`, `DataVersionKeyGenerator` |
 | 2026-12-07 | Company search ranks by name closeness, never by report count - a count-first list would read as "worst offenders" (CLAUDE.md §6) | `ManufacturerService.search` |
+| 2026-12-07 | One search page: batch check + one name box for medicines AND companies; old search URLs redirect | `frontend/src/app/search/page.tsx` |

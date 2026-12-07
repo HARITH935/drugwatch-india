@@ -13,13 +13,7 @@ describe("isPublicPath", () => {
   });
 
   it("keeps every data page closed", () => {
-    for (const path of [
-      "/batches/search",
-      "/drugs/search",
-      "/drugs/d1",
-      "/manufacturers/search",
-      "/dashboards",
-    ]) {
+    for (const path of ["/batches/search", "/search", "/drugs/d1", "/dashboards"]) {
       expect(isPublicPath(path), path).toBe(false);
     }
   });

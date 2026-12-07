@@ -30,6 +30,16 @@ const nextConfig: NextConfig = {
   // meaningful static shell to prerender in the first place.
   cacheComponents: false,
   poweredByHeader: false, // don't advertise the framework and version in every response
+  // One search page since 2026-12-07 (/search). The old addresses still work: Next.js passes the
+  // ?q=... query through to the destination. Not `permanent`: a 308 is cached by browsers for
+  // good, a 307 isn't, so these paths stay free to reuse. Redirects run before src/proxy.ts, so
+  // a stranger is redirected first and then stopped by the login wall at /search.
+  async redirects() {
+    return [
+      { source: "/drugs/search", destination: "/search", permanent: false },
+      { source: "/manufacturers/search", destination: "/search", permanent: false },
+    ];
+  },
   // This app is the project root, stated rather than guessed: Next.js otherwise walks upwards
   // looking for lockfiles, and found an unrelated one in the home folder on this Mac.
   outputFileTracingRoot: process.cwd(),

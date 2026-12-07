@@ -52,7 +52,7 @@ test.describe("the deployed site, to a stranger", () => {
   test("every data page sends a stranger to log in, and back afterwards", async () => {
     for (const path of [
       "/batches/search?drug=telmisartan&batch=X1",
-      "/drugs/search?q=telmisartan",
+      "/search?q=telmisartan",
       "/dashboards",
       "/watchlist",
     ]) {
@@ -125,7 +125,7 @@ test.describe("the deployed site, to a confirmed reader", () => {
   test("searches real CDSCO data and reaches a real drug page", async ({ page }) => {
     // A salt that is genuinely in the archive, rather than a fixture - but the assertions below
     // name no particular product, so they survive the data being refreshed each month.
-    await page.goto("/drugs/search?q=telmisartan");
+    await page.goto("/search?q=telmisartan");
 
     const firstResult = page
       .getByRole("link")
