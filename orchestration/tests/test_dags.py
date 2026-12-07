@@ -73,3 +73,14 @@ def test_work_tasks_have_a_timeout(dagbag):
         for task in dag.tasks:
             if task.task_id not in VALIDATION_ONLY_TASKS:
                 assert task.execution_timeout, f"{dag_id}.{task.task_id} has no execution_timeout"
+
+
+def test_no_bash_command_is_mistaken_for_a_template_file(dagbag):
+    """Airflow treats a bash_command ending in .sh/.bash as a template FILE to load, and the
+    task then fails with TemplateNotFound at run time - parsing only logs it. A trailing space
+    makes it a command. Found when publish_gold.sh became the monthly DAG's last task."""
+    for dag_id, dag in dagbag.dags.items():
+        for task in dag.tasks:
+            command = getattr(task, "bash_command", None)
+            if isinstance(command, str):
+                assert not command.endswith((".sh", ".bash")), f"{dag_id}.{task.task_id}"

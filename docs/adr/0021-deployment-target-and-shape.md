@@ -139,3 +139,26 @@ is excluded - this is the per-statement cost a migration or a request actually p
 
 **5.8x**, and that is still measured over an Indian consumer link. The pairing production actually
 uses - Render Singapore to Neon Singapore, one region - pays neither leg of that.
+
+## Amendment, 2026-12-07 (after launch): the monthly DAG publishes by itself
+
+The "new final step" in the table above was, until now, a command run by hand - so the live site
+stopped at September 2026 while CDSCO had published October. Two things were settled:
+
+- **Moving the run to GitHub Actions was tested and ruled out.** The alternatives table above
+  warned that CDSCO might refuse GitHub's addresses; `.github/workflows/cdsco-reachability.yml`
+  confirmed it (two runs, no TCP connection at all, while the Mac connects in ~1 s). ADR 0003
+  forbids disguising the client, so the pipeline stays on the Mac.
+- **`monthly_pipeline` now ends on the live site:** `publish_gold_to_neon` runs
+  `publish_gold.sh` after `dbt_build`, and `backup_raw_offsite` pushes new raw files to the
+  private Hugging Face copy after `verify_raw_archive`. Neither runs if an earlier task failed,
+  so a bad month never replaces good live data. The backfill DAG does not publish: it is for
+  rebuilding history, and its result is reviewed before going live.
+
+`publish_gold.sh` also gained a hard limit (`timeout` inside the container, default 10 min) on
+the restore, because an unattended run cannot be rescued by hand: a stalled upload is killed,
+its single transaction rolls back, and the old gold stays live. (Proven locally by holding a
+lock the restore needed: killed at 5 s, exit 124, the old rows untouched, no session left.)
+
+Still true, and the next thing to fix: this only happens if the Mac is awake with Docker and
+Airflow running on the 10th.

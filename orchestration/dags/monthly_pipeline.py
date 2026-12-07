@@ -35,14 +35,17 @@ run that fires on 10 November covers the interval starting 10 October, so
 `max_active_runs=1` because every task writes shared state: two runs at once would have two Spark
 jobs overwriting the same silver prefix.
 
-Still to come: failure emails (step 4), a run log (step 5), the backfill DAG (step 2), and the
-watchlist alerts that Phase 9's backend will expose.
+**Ends on the live site** (since 2026-12-07): when gold has built and every dbt test passed, it
+is published to Neon, and any new raw file is backed up to Hugging Face. CDSCO refuses
+connections from GitHub's runners, so this DAG - on the Mac - is where the monthly update lives.
 """
 
 from datetime import datetime, timedelta
 
 from airflow import DAG
+from airflow.providers.standard.operators.bash import BashOperator
 
+from drugwatch_orchestration.config import REPO_ROOT
 from drugwatch_orchestration.notifications import failure_email
 from drugwatch_orchestration.pipeline import processing_chain
 from drugwatch_orchestration.run_log import record_task
@@ -54,7 +57,7 @@ LAST_MONTH = "{{ data_interval_start.subtract(months=1).strftime('%Y-%m') }}"
 
 with DAG(
     dag_id="monthly_pipeline",
-    description="CDSCO's monthly alerts: download -> bronze -> silver -> validate -> gold",
+    description="CDSCO's monthly alerts: download -> bronze -> silver -> validate -> gold -> live",
     start_date=datetime(2026, 11, 1),
     schedule="0 3 10 * *",  # 03:00 on the 10th: after CDSCO publishes the previous month
     catchup=False,  # historical reprocessing is the backfill DAG's job (step 2), not this one's
@@ -103,5 +106,43 @@ with DAG(
     # never drift apart (drugwatch_orchestration.pipeline).
     processing_starts, _ = processing_chain()
 
+    # --- 7. back up new raw files off-site -----------------------------------------------------
+    # As soon as raw/ has passed its integrity check, and whatever happens later: a new CDSCO
+    # file is worth keeping even if this month's processing fails. Incremental, so a month with
+    # nothing new uploads nothing (drugwatch_ingestion.offsite).
+    backup_raw = uv_task(
+        task_id="backup_raw_offsite",
+        project="ingestion",
+        module="drugwatch_ingestion.offsite",
+        arguments="push",
+        execution_timeout=timedelta(minutes=30),
+    )
+
+    # --- 8. publish gold to the live site -------------------------------------------------------
+    # Added 2026-12-07, after a reader found an October batch the site did not show: the run
+    # used to stop at local gold and wait for someone to publish by hand. Default trigger rule
+    # (all upstream succeeded), so it only runs when dbt built gold AND every dbt test passed -
+    # anything that failed a check never reaches the live site. publish_gold.sh is one
+    # transaction and refuses success unless the API and Superset roles can read every table.
+    # One retry: an upload that stalls is cancelled by Neon itself (statement_timeout in the
+    # script) and rolled back, so trying once more is safe.
+    publish_gold = BashOperator(
+        task_id="publish_gold_to_neon",
+        # The trailing space is load-bearing: Airflow reads a bash_command ENDING in ".sh" as
+        # the path of a Jinja template file to load, not as a command to run.
+        bash_command="bash infra/postgres/publish_gold.sh ",
+        cwd=str(REPO_ROOT),
+        retries=1,
+        retry_delay=timedelta(minutes=5),
+        execution_timeout=timedelta(minutes=20),
+    )
+
     # --- the shape of the run ----------------------------------------------------------------
     [download_nsq, download_spurious, download_pdfs] >> processing_starts
+    processing_starts >> backup_raw
+    # dbt_build is inside the shared chain (pipeline.py), so it is looked up by id rather than
+    # returned: the backfill DAG uses the same chain and deliberately does NOT publish - a
+    # reprocessing of history is checked by a person before it goes live.
+    dag.get_task("dbt_build") >> publish_gold
+    # The run log waits for both, so it records whether this month reached the live site.
+    [backup_raw, publish_gold] >> dag.get_task("record_run_log")

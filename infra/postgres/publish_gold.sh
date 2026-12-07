@@ -51,7 +51,15 @@ docker compose cp /tmp/drugwatch-gold.dump postgres:/tmp/drugwatch-gold.dump
 # its rules stay, so the recreated tables get SELECT for both read-only roles automatically.
 docker compose exec -T postgres sh -c \
   "pg_restore --list /tmp/drugwatch-gold.dump | grep -v ' SCHEMA - gold ' > /tmp/drugwatch-gold.list"
+# `timeout` runs INSIDE the container, so it kills pg_restore itself. On 2026-12-07 an upload
+# stalled (Docker's network after the Mac slept) and killing the command on the Mac - which is
+# also all Airflow's execution_timeout does - left pg_restore running in the container, its Neon
+# session holding DROP TABLE locks the live site's queries would queue behind. Once pg_restore
+# dies its connection closes and Neon rolls the single transaction back: the old gold stays.
+# (A server-side statement_timeout can't do this: pg_restore sets every timeout to 0 itself.)
+# A healthy restore takes about a minute; 10 minutes is a stall, not a slow upload.
 docker compose exec -T postgres \
+  timeout "${PUBLISH_RESTORE_TIMEOUT:-10m}" \
   pg_restore --dbname="$NEON_DATABASE_URL" --use-list=/tmp/drugwatch-gold.list \
     --single-transaction --clean --if-exists --no-owner --no-privileges \
     /tmp/drugwatch-gold.dump

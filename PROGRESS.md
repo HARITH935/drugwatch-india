@@ -4246,11 +4246,26 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
         the time; `DrugSummary` now turns a missing list into an empty one, with a test.
       - ⚠️ Open: cache keys know the data month but not the code version or a same-month
         republish, so any change to a response's meaning can be served stale for up to 6 h.
-- [ ] **B. Monthly update** - ❌ **B1: GitHub cannot reach CDSCO.** Two runs of
+- [x] **B. Monthly update** - ❌ **B1: GitHub cannot reach CDSCO.** Two runs of
       `cdsco-reachability.yml`: no TCP connection at all (`connect=0`, cut at 30 s), while the Mac
       connects in ~1 s - CDSCO drops traffic from GitHub's network. ADR 0003: never disguise the
-      client, so downloads stay on the Mac. Next: the plan's fallback - the Mac runs the whole
-      update on its own (publish as the DAG's last task).
+      client, so downloads stay on the Mac.
+    - ✅ **Fallback built (Harith: "go"): `monthly_pipeline` now ends on the live site**
+      (ADR 0021 amendment 2026-12-07). `publish_gold_to_neon` runs `publish_gold.sh` after
+      `dbt_build`; `backup_raw_offsite` runs `offsite push` after `verify_raw_archive`; the run
+      log waits for both. A failed task upstream means no publish, so a bad month never replaces
+      good live data. The backfill DAG deliberately doesn't publish.
+    - 🐛 Airflow trap caught by rendering the task: a `bash_command` ending in `.sh` is read as
+      a Jinja **template file** path. A trailing space avoids it; a new DAG test fails if any
+      task's command ends in `.sh`. 47 DAG tests pass.
+    - **Stall protection:** `timeout` (default 10 min, `PUBLISH_RESTORE_TIMEOUT`) wraps
+      `pg_restore` inside the container. First tried a server-side `statement_timeout` via
+      `PGOPTIONS` - a test showed it never fires, because **pg_restore sets every timeout to 0
+      itself** (`SET statement_timeout = 0`, `lock_timeout`, `transaction_timeout`, ...). Proven
+      instead by holding a lock the restore needed: killed at 5 s (exit 124), the old rows
+      (including a marker row) untouched, no session or process left.
+    - ⚠️ Still needs the Mac awake with Docker + Airflow running on the 10th. Next: start them
+      automatically (needs Harith's OK).
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
@@ -4613,3 +4628,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-06 | Phase 12 closed. Demo video dropped (Harith): the deployed site is the demo. Docs finished as README + `docs/methodology.md` | Harith |
 | 2026-12-07 | Brand per finding: `fact_nsq_sample.brand_name` (portal field first, split second); `dim_drug.brand_name` only when unambiguous, so drug ids and URLs don't change | `build_silver.py`, `fact_nsq_sample.sql`, `dim_drug.sql` |
 | 2026-12-07 | CDSCO refuses GitHub's runners (no TCP connection); the monthly update stays on the Mac rather than routing around the block (ADR 0003) | `cdsco-reachability.yml` |
+| 2026-12-07 | The monthly DAG publishes gold to Neon and backs raw up off-site by itself; the restore is killed after 10 min (pg_restore ignores server-side timeouts) | ADR 0021 amendment, `monthly_pipeline.py` |
