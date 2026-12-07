@@ -1,0 +1,40 @@
+# Can GitHub's computers reach CDSCO's portal? (Plan B1, after-launch monthly updates.)
+#
+# The monthly update is meant to run here, not on the Mac. That only works if cdscoonline.gov.in
+# answers requests from GitHub's data-centre addresses - government sites sometimes refuse them.
+# This asks the same two public questions a logged-out browser asks (ADR 0003), with the project's
+# honest User-Agent, 4 s apart. If CDSCO refuses, the answer is to stop, never to disguise the
+# client: the update then stays on the Mac.
+#
+# Prints only the HTTP status, the month NAMES and a row COUNT. Logs of a public repo can be read
+# by anyone, and CDSCO rows are shown only to signed-in readers (ADR 0022), so no row is printed.
+name: cdsco reachability
+
+on:
+  workflow_dispatch: {} # run by hand: gh workflow run cdsco-reachability.yml
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask CDSCO's portal which months it has, then count one month's rows
+        env:
+          UA: "DrugWatchIndia (+https://github.com/HARITH935/drugwatch-india)"
+          BASE: https://cdscoonline.gov.in/CDSCO
+        run: |
+          set -u
+          code=$(curl -s -o months.json -w '%{http_code}' --max-time 60 -A "$UA" \
+            "$BASE/publicReportingMonths?year=2026&tab=nsq")
+          echo "months endpoint: HTTP $code"
+          echo "2026 NSQ months: $(cat months.json)"
+          sleep 4 # >= 3 s between requests to one host (CLAUDE.md §7)
+          code=$(curl -s -o table.json -w '%{http_code}' --max-time 60 -A "$UA" \
+            "$BASE/filteredNsqDrugTable?month=Oct-2026&source=All&tab=nsq")
+          rows=$(python3 -c 'import json; print(len(json.load(open("table.json"))["aaData"]))' 2>/dev/null || echo "not JSON")
+          echo "Oct-2026 table: HTTP $code, rows: $rows"
+          rm -f months.json table.json
+          [ "$code" = 200 ] && [ "$rows" != "not JSON" ]
