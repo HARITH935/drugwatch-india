@@ -4264,8 +4264,35 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
       itself** (`SET statement_timeout = 0`, `lock_timeout`, `transaction_timeout`, ...). Proven
       instead by holding a lock the restore needed: killed at 5 s (exit 124), the old rows
       (including a marker row) untouched, no session or process left.
-    - ⚠️ Still needs the Mac awake with Docker + Airflow running on the 10th. Next: start them
-      automatically (needs Harith's OK).
+- [x] **C. The Mac starts it all by itself** (2026-12-07, Harith: "go")
+    - `infra/mac/`: a **launchd** login job (macOS's built-in service manager; nothing new
+      installed). At every login `autostart.sh` starts Docker Desktop, then postgres + rustfs
+      only (the pipeline needs nothing else), then Airflow in the foreground so launchd watches
+      it. `install_autostart.sh install|status|uninstall`.
+    - **A missed 10th still runs:** read in Airflow 3.4's `CronTriggerTimetable.next_dagrun_info`
+      - with `catchup=False` it schedules the most recent past date once when the scheduler
+      starts. So a Mac that was off on the 10th updates the site at the next login.
+    - ⚠️ **Found: all three DAGs were paused** (`DAGS_ARE_PAUSED_AT_CREATION`), so the monthly
+      run had never been able to start by itself. `monthly_pipeline` unpaused; the backfill and
+      inventory DAGs stay paused (run by hand).
+    - Verified: installed -> Airflow UI 200; `kill -9` of Airflow -> exit 137, launchd removed
+      every leftover process and restarted it 5 min later (`runs = 2`, UI 200); starting it a
+      second time while running -> "already running", exit 0, no restart loop.
+    - **First real scheduled run** (`scheduled__2026-11-10`, started by Airflow on unpause -
+      the missed November date): ✅ **success, end to end**, including `publish_gold_to_neon`
+      ("every table's row count matches", both read-only roles can read every gold table) and
+      `backup_raw_offsite`. 0 new raw files and 7,449 rows: CDSCO hasn't published November
+      yet, so the live data is unchanged. Next run booked: 2026-12-10 03:00 UTC (08:30 IST).
+    - 🐛 It found two bugs that `dags test` from a terminal never could:
+      - **No Java under launchd:** a login job doesn't read `~/.zshrc`, where the terminal gets
+        `JAVA_HOME`, and Homebrew's JDK isn't registered with `/usr/libexec/java_home`. Spark
+        failed 3 times ("Unable to locate a Java Runtime"); `autostart.sh` now sets `JAVA_HOME`
+        to Homebrew's JDK 21 (17 as fallback). The 4th retry, after the fix, succeeded - no
+        failure email, correctly: only a FINAL failure emails.
+      - Reinstalling right after unloading failed ("Bootstrap failed: 5") because unloading is
+        asynchronous; the installer now waits until the old job is gone.
+    - ⚠️ Still true: nothing runs while the Mac is off or asleep; the update lands at the next
+      login after the 10th.
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
@@ -4629,3 +4656,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-07 | Brand per finding: `fact_nsq_sample.brand_name` (portal field first, split second); `dim_drug.brand_name` only when unambiguous, so drug ids and URLs don't change | `build_silver.py`, `fact_nsq_sample.sql`, `dim_drug.sql` |
 | 2026-12-07 | CDSCO refuses GitHub's runners (no TCP connection); the monthly update stays on the Mac rather than routing around the block (ADR 0003) | `cdsco-reachability.yml` |
 | 2026-12-07 | The monthly DAG publishes gold to Neon and backs raw up off-site by itself; the restore is killed after 10 min (pg_restore ignores server-side timeouts) | ADR 0021 amendment, `monthly_pipeline.py` |
+| 2026-12-07 | A launchd login job starts Docker + Airflow on the Mac; `monthly_pipeline` unpaused (it had never been able to run on schedule). First scheduled run succeeded end to end, after a JAVA_HOME fix | `infra/mac/`, ADR 0021 amendment |

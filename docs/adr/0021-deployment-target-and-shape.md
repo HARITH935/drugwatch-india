@@ -160,5 +160,9 @@ the restore, because an unattended run cannot be rescued by hand: a stalled uplo
 its single transaction rolls back, and the old gold stays live. (Proven locally by holding a
 lock the restore needed: killed at 5 s, exit 124, the old rows untouched, no session left.)
 
-Still true, and the next thing to fix: this only happens if the Mac is awake with Docker and
-Airflow running on the 10th.
+**And it starts itself:** a launchd login job (`infra/mac/`, macOS's built-in service manager -
+nothing new installed) starts Docker, postgres, rustfs and Airflow at every login, and restarts
+Airflow if it crashes. With `catchup=False`, Airflow 3's `CronTriggerTimetable` schedules the most
+recent missed 10th once when the scheduler starts (read in its `next_dagrun_info`, then seen
+live), so a Mac that was off on the 10th updates the site at the next login. What remains true:
+nothing runs while the Mac is off or asleep, and an update lands only when Harith next uses it.

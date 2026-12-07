@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- launchd job: start Docker, postgres, rustfs and Airflow at login (infra/mac/autostart.sh).
+     A template: install_autostart.sh replaces __REPO__ and __HOME__ with real paths and copies
+     the result to ~/Library/LaunchAgents/. Don't copy this file there by hand. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- The job's name, as launchctl and System Settings > Login Items show it. -->
+  <key>Label</key>
+  <string>in.drugwatch.autostart</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>__REPO__/infra/mac/autostart.sh</string>
+  </array>
+
+  <!-- Run as soon as the job is loaded, i.e. at every login. -->
+  <key>RunAtLoad</key>
+  <true/>
+
+  <!-- Restart only after a FAILED exit (Airflow crashed, Docker didn't start). A clean exit -
+       "Airflow is already running" - means done. -->
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
+
+  <!-- At least 5 minutes between restarts, so a persistent problem can't spin the CPU. -->
+  <key>ThrottleInterval</key>
+  <integer>300</integer>
+
+  <key>StandardOutPath</key>
+  <string>__HOME__/Library/Logs/drugwatch-autostart.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/Library/Logs/drugwatch-autostart.log</string>
+</dict>
+</plist>
