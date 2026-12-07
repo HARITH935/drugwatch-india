@@ -4375,6 +4375,11 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
       retry doesn't add wakes (a failed visit woke Superset anyway); it makes them succeed.
       Watch Render's usage page near month end; the lasting fixes are drawing the charts in the
       website or a paid Superset (both offered, not chosen).
+      - ✅ **Measured, and the estimate above was too pessimistic:** Render's usage page on
+        2026-12-07 (~16:50 UTC) said **46.13 of 750 free instance hours** used this month - far
+        below the ~160 h an API counted 24/7 would already have used. So the always-awake API is
+        not counted around the clock, and the month is on course for ~200 h. Read the real number
+        (Render -> Billing -> Free Instance Hours) rather than estimating it again.
 - [x] **H. The live dashboards were empty - and probably always had been** (2026-12-07)
     - Harith, once Superset was awake: "dashboard is loaded but it is empty". Server side was
       fine (`public_access_test.py --render`: guest token, dashboard, chart data all 200). So I
@@ -4393,7 +4398,8 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
       px (measured in the live page). `DashboardEmbed` now stretches it to its 720 px box.
     - ⚠️ **Every push redeploys all four services** (CI's deploy job calls every hook), so each
       website-only change also starts Superset and the risk service for >= 15 min of free hours -
-      ~6-8 pushes today. Next: deploy only the services whose files changed (needs Harith's OK).
+      ~6-8 pushes today. With 46 of 750 hours used (measured, see G) this is not urgent; deploying
+      only the services whose files changed remains a tidy-up for later (needs Harith's OK).
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
