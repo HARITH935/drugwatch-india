@@ -4350,6 +4350,31 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
     - ⚠️ Found, not fixed: the e2e stub keeps one in-memory watchlist shared by the desktop and
       mobile runs, which run at the same time - so "watching the same term twice" can see the
       other run's watch and fail. It passes on retry; it's the flaky test noted in E.
+- [x] **G. Dashboards wait for Superset to wake** (2026-12-07, Harith chose "wait for it" over
+  website-drawn charts or a paid Superset)
+    - Harith: "This dashboard is unavailable right now" on every first visit. Cause: Superset on
+      Render's free plan sleeps after 15 idle minutes (only the API is kept awake - the 750-hour
+      call in step 9) and takes ~70-160 s to wake; the API gives up on it after 6 s (on purpose:
+      a 512 MB server must not hold requests open for a minute) and the page showed an error.
+      But each refused request still WAKES Superset - so a retry a minute later worked, which is
+      why it looked like "Claude has to start Superset".
+    - **Fix (website only):** `DashboardEmbed` keeps asking for the guest token every 5 s while
+      the answer means "not awake yet" (502/503/504, or no answer at all), shows "Starting the
+      dashboards... about a minute", and embeds as soon as one succeeds. A 401/404 is shown at
+      once (waiting can't fix it). After 3 min it stops with a **Try again** button. Also fixed:
+      the box the SDK draws into was removed from the page on the first error, so a retry had
+      nowhere to draw - it is now only hidden.
+    - Tests: 4 new (waking then showing; a network error counts as waking; give up + Try again;
+      no retries for a 404). Mutation-checked: with the waking test switched off, 2 fail.
+      76 unit; browser 138 passed (with 2 workers - a full-speed run timed out on a Mac at load
+      12.6 with Docker + Airflow now running all day, not a code failure).
+    - ⚠️ **Render's hour budget - found while diagnosing, not changed:** December has 31 days, so
+      the always-awake API uses 744 of the 750 free hours, leaving **~6 h for Superset and the
+      risk service together**; every wake costs at least 15 min. If the month's hours run out,
+      Render suspends ALL free services - the batch checker included - until the 1st. The
+      retry doesn't add wakes (a failed visit woke Superset anyway); it makes them succeed.
+      Watch Render's usage page near month end; the lasting fixes are drawing the charts in the
+      website or a paid Superset (both offered, not chosen).
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
@@ -4717,3 +4742,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-07 | Cache keys carry the gold table's OID (changes on every publish) and the build time (changes on every deploy), not just the alert month | `DataVersion`, `DataVersionKeyGenerator` |
 | 2026-12-07 | Company search ranks by name closeness, never by report count - a count-first list would read as "worst offenders" (CLAUDE.md §6) | `ManufacturerService.search` |
 | 2026-12-07 | One search page: batch check + one name box for medicines AND companies; old search URLs redirect | `frontend/src/app/search/page.tsx` |
+| 2026-12-07 | Dashboards wait for a sleeping Superset (retry every 5 s, up to 3 min, then Try again) instead of failing after 6 s; Render's free-hour budget (~6 h spare in a 31-day month) recorded as a risk | `DashboardEmbed.tsx` |

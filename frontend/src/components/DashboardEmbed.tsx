@@ -22,17 +22,53 @@ function labelFor(key: string): string {
   return LABELS[key] ?? key;
 }
 
+/** A guest-token request that failed, with the HTTP status (undefined = no answer at all). */
+class TokenError extends Error {
+  constructor(readonly status?: number) {
+    super(`guest token request failed: ${status ?? "no response"}`);
+  }
+}
+
 async function fetchToken(key: string): Promise<{ token: string; dashboardId: string }> {
-  const response = await fetch(`/api/dashboards/${encodeURIComponent(key)}/guest-token`, {
-    method: "POST",
-  });
-  if (!response.ok) throw new Error(`guest token request failed: ${response.status}`);
+  let response: Response;
+  try {
+    response = await fetch(`/api/dashboards/${encodeURIComponent(key)}/guest-token`, {
+      method: "POST",
+    });
+  } catch {
+    throw new TokenError(); // the network itself failed
+  }
+  if (!response.ok) throw new TokenError(response.status);
   return response.json();
 }
 
-export function DashboardEmbed({ keys }: { keys: string[] }) {
+// Superset on Render's free plan sleeps after 15 idle minutes and takes ~70-160 s to wake
+// (measured, PROGRESS Phase 12). The API gives up on it after 6 s and answers 503 - on purpose:
+// a 512 MB server can't hold requests open for a minute. But each of those requests still WAKES
+// Superset, so the browser keeps asking until it answers. 502/503/504 and no answer at all mean
+// "not awake yet"; anything else (401 signed out, 404 unknown dashboard) won't fix itself by waiting.
+function isWakingUp(error: unknown): boolean {
+  return error instanceof TokenError && [undefined, 502, 503, 504].includes(error.status);
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+type Phase = "loading" | "waking" | "showing" | "failed";
+
+export function DashboardEmbed({
+  keys,
+  retryEveryMs = 5_000,
+  giveUpAfterMs = 180_000,
+}: {
+  keys: string[];
+  /** Pause between attempts while Superset wakes. Small in tests. */
+  retryEveryMs?: number;
+  /** Stop waiting after this long and offer "Try again" - longer than any cold start measured. */
+  giveUpAfterMs?: number;
+}) {
   const [active, setActive] = useState(keys[0]);
-  const [error, setError] = useState(false);
+  const [phase, setPhase] = useState<Phase>("loading");
+  const [attempt, setAttempt] = useState(0); // "Try again" bumps it, which re-runs the effect
   const mountRef = useRef<HTMLDivElement>(null);
   const embeddedRef = useRef<EmbeddedDashboard | null>(null);
 
@@ -44,16 +80,25 @@ export function DashboardEmbed({ keys }: { keys: string[] }) {
     const mount = mountRef.current;
     if (!mount) return;
 
-    let cancelled = false;
-    setError(false);
+    let cancelled = false; // set when the tab changes or the page closes: stop waiting at once
+    setPhase("loading");
 
     (async () => {
-      let dashboardId: string;
-      try {
-        dashboardId = (await fetchToken(active)).dashboardId;
-      } catch {
-        if (!cancelled) setError(true);
-        return;
+      const startedAt = Date.now();
+      let dashboardId: string | undefined;
+      while (dashboardId === undefined) {
+        try {
+          dashboardId = (await fetchToken(active)).dashboardId;
+        } catch (error) {
+          if (cancelled) return;
+          if (!isWakingUp(error) || Date.now() - startedAt >= giveUpAfterMs) {
+            setPhase("failed");
+            return;
+          }
+          setPhase("waking");
+          await sleep(retryEveryMs);
+          if (cancelled) return;
+        }
       }
       if (cancelled) return;
 
@@ -67,7 +112,7 @@ export function DashboardEmbed({ keys }: { keys: string[] }) {
           dashboardUiConfig: { hideTitle: true },
         });
       } catch {
-        if (!cancelled) setError(true);
+        if (!cancelled) setPhase("failed");
         return;
       }
 
@@ -75,6 +120,7 @@ export function DashboardEmbed({ keys }: { keys: string[] }) {
         embedded.unmount();
       } else {
         embeddedRef.current = embedded;
+        setPhase("showing");
       }
     })();
 
@@ -83,7 +129,7 @@ export function DashboardEmbed({ keys }: { keys: string[] }) {
       embeddedRef.current?.unmount();
       embeddedRef.current = null;
     };
-  }, [active]);
+  }, [active, attempt, retryEveryMs, giveUpAfterMs]);
 
   return (
     <div className="space-y-4">
@@ -103,15 +149,28 @@ export function DashboardEmbed({ keys }: { keys: string[] }) {
         ))}
       </div>
 
-      {error ? (
-        <p role="status">This dashboard is unavailable right now. Please try again soon.</p>
-      ) : (
-        <div
-          ref={mountRef}
-          role="tabpanel"
-          className="h-[720px] w-full overflow-hidden rounded-(--radius-lg) border border-border"
-        />
+      {phase === "waking" && (
+        <p role="status">
+          Starting the dashboards&hellip; They sleep when nobody has used them for a while, so this
+          can take about a minute. They will appear here by themselves.
+        </p>
       )}
+      {phase === "failed" && (
+        <div role="status" className="space-y-2">
+          <p>This dashboard is unavailable right now. Please try again in a minute.</p>
+          <Button type="button" size="sm" onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </Button>
+        </div>
+      )}
+      {/* Always in the page, only hidden while waiting: the SDK draws into it, and a retry
+          needs it to still exist (it used to be removed on the first error). */}
+      <div
+        ref={mountRef}
+        role="tabpanel"
+        hidden={phase === "waking" || phase === "failed"}
+        className="h-[720px] w-full overflow-hidden rounded-(--radius-lg) border border-border"
+      />
     </div>
   );
 }

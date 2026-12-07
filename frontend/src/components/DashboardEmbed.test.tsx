@@ -68,19 +68,74 @@ describe("DashboardEmbed", () => {
     expect(refreshed).toBe("tok-1");
   });
 
-  it("shows a calm message, not a crash, when the guest-token request fails", async () => {
+  // Superset on Render's free plan sleeps; the API answers 503 until it is awake again.
+  // Tiny timings stand in for the real 5 s / 3 min so the tests don't actually wait.
+  const FAST = { retryEveryMs: 5, giveUpAfterMs: 200 };
+
+  function tokenAfter(failures: number, status = 503) {
+    let calls = 0;
+    return vi.fn(() =>
+      ++calls <= failures
+        ? jsonResponse({}, false, status)
+        : jsonResponse({ dashboardId: "uuid-states", token: "tok-1" }),
+    );
+  }
+
+  it("keeps asking while Superset wakes up, says so, then shows the dashboard", async () => {
+    vi.stubGlobal("fetch", tokenAfter(3));
+    render(<DashboardEmbed keys={["states"]} {...FAST} />);
+
+    expect(await screen.findByText(/Starting the dashboards/)).toBeInTheDocument();
+    await waitFor(() => expect(embedDashboard).toHaveBeenCalledTimes(1));
+    expect(fetch).toHaveBeenCalledTimes(4); // 3 refusals while waking, then the token
+    await waitFor(() => expect(screen.queryByText(/Starting the dashboards/)).toBeNull());
+    expect(screen.getByRole("tabpanel")).toBeVisible();
+  });
+
+  it("treats no answer at all (a network error) as still waking, too", async () => {
+    let calls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        ++calls === 1
+          ? Promise.reject(new TypeError("Failed to fetch"))
+          : jsonResponse({ dashboardId: "uuid-states", token: "tok-1" }),
+      ),
+    );
+    render(<DashboardEmbed keys={["states"]} {...FAST} />);
+
+    await waitFor(() => expect(embedDashboard).toHaveBeenCalledTimes(1));
+  });
+
+  it("gives up after the limit with a calm message, and Try again starts over", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(() => jsonResponse({}, false, 503)),
     );
-    render(<DashboardEmbed keys={["states"]} />);
+    render(<DashboardEmbed keys={["states"]} {...FAST} />);
 
-    await waitFor(() =>
-      expect(
-        screen.getByText("This dashboard is unavailable right now. Please try again soon."),
-      ).toBeInTheDocument(),
-    );
+    expect(
+      await screen.findByText(
+        "This dashboard is unavailable right now. Please try again in a minute.",
+      ),
+    ).toBeInTheDocument();
     expect(embedDashboard).not.toHaveBeenCalled();
+
+    // Superset is up by the time the reader clicks.
+    vi.stubGlobal("fetch", tokenAfter(0));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    await waitFor(() => expect(embedDashboard).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Try again" })).toBeNull());
+  });
+
+  it("does not keep retrying what waiting can't fix (a dashboard that isn't allowed)", async () => {
+    vi.stubGlobal("fetch", tokenAfter(99, 404));
+    render(<DashboardEmbed keys={["states"]} {...FAST} />);
+
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/Starting the dashboards/)).toBeNull();
   });
 
   it("shows a calm message, not a crash, when embedDashboard() itself rejects", async () => {
@@ -92,7 +147,7 @@ describe("DashboardEmbed", () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText("This dashboard is unavailable right now. Please try again soon."),
+        screen.getByText("This dashboard is unavailable right now. Please try again in a minute."),
       ).toBeInTheDocument(),
     );
   });
