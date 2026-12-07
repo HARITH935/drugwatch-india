@@ -149,6 +149,62 @@ class PublicEndpointsTest {
         Assertions.assertThatThrownBy(() -> manufacturers.page("nope")).isInstanceOf(NotFoundException.class);
     }
 
+    // ------------------------------------------------------------------ manufacturer search
+
+    @Test
+    void company_search_finds_a_company_by_part_of_its_name() {
+        var result = manufacturers.search("Marvex", 20);
+
+        assertThat(result.matches()).extracting(m -> m.manufacturerId()).containsExactly("m1");
+    }
+
+    @Test
+    void company_search_finds_a_company_by_any_spelling_cdsco_printed() {
+        // "Rivex" is nowhere in the merged name, only in one alert's spelling of it.
+        var result = manufacturers.search("Rivex", 20);
+
+        assertThat(result.matches()).extracting(m -> m.manufacturerId()).containsExactly("m1");
+    }
+
+    @Test
+    void company_search_survives_a_typo() {
+        var result = manufacturers.search("Marvx Laboratories", 20);
+
+        assertThat(result.matches()).extracting(m -> m.manufacturerId()).contains("m1");
+    }
+
+    @Test
+    void company_search_counts_the_same_as_the_company_page() {
+        // One shared query: the spurious row is excluded here exactly as on the page.
+        var found = manufacturers.search("Marvex", 20).matches().getFirst();
+
+        assertThat(found.reportedBatches())
+                .isEqualTo(manufacturers.page("m1").manufacturer().reportedBatches())
+                .isEqualTo(3);
+    }
+
+    @Test
+    void company_search_ranks_by_name_never_by_how_many_batches_were_reported() {
+        // "Pharma" is in m2's name, and only in one of m1's printed spellings. m1 has MORE
+        // reported batches, so a count-first ranking would put it on top: a "most reported
+        // first" list is the reading CLAUDE.md §6 rules out.
+        var matches = manufacturers.search("Pharma", 20).matches();
+
+        assertThat(matches).extracting(m -> m.manufacturerId()).containsExactly("m2", "m1");
+        assertThat(matches.get(1).reportedBatches())
+                .isGreaterThan(matches.get(0).reportedBatches());
+    }
+
+    @Test
+    void company_search_says_no_match_is_not_a_clean_record() {
+        var result = manufacturers.search("Nonexistent Company", 20);
+
+        assertThat(result.matches()).isEmpty();
+        assertThat(result.note()).contains("does not mean its medicines were tested and found safe");
+        assertThat(result.meaning()).contains("reporting history rather than of quality");
+        assertThat(result.disclaimer()).contains("Not medical advice");
+    }
+
     // ------------------------------------------------------------------ alerts
 
     @Test

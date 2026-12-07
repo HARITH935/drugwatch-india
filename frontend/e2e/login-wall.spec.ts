@@ -33,7 +33,13 @@ test("a stranger's batch check goes via login and lands on the result", async ({
 });
 
 test("a stranger is sent to log in from every data page", async ({ page }) => {
-  for (const path of ["/drugs/search", "/drugs/d1", "/manufacturers/m1", "/dashboards"]) {
+  for (const path of [
+    "/drugs/search",
+    "/drugs/d1",
+    "/manufacturers/search",
+    "/manufacturers/m1",
+    "/dashboards",
+  ]) {
     await page.goto(path);
     await expect(page, path).toHaveURL(/\/login\?next=/);
   }

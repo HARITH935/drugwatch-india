@@ -36,6 +36,7 @@ class OpenApiTest {
             "/api/v1/drugs/{id}",
             "/api/v1/drugs/search",
             "/api/v1/manufacturers/{id}",
+            "/api/v1/manufacturers/search",
             "/api/v1/manufacturers/{id}/risk",
             "/api/v1/alerts/latest",
             "/api/v1/auth/register",
@@ -131,6 +132,7 @@ class OpenApiTest {
                 "/api/v1/batches/search",
                 "/api/v1/drugs/search",
                 "/api/v1/manufacturers/{id}",
+                "/api/v1/manufacturers/search",
                 "/api/v1/alerts/latest",
                 "/api/v1/dashboards")) {
             var operation = (Map<String, Object>) ((Map<String, Object>) paths.get(data)).get("get");

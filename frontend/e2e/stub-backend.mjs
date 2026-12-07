@@ -15,6 +15,8 @@ const ROUTES = {
     "/api/v1/batches/search": (query) => batchSearch(query),
     "/api/v1/drugs/d1": () => [200, fixture("drug-page.json")],
     "/api/v1/drugs/search": (query) => drugSearch(query),
+    // Listed before the /manufacturers/{id} pattern below matters: exact routes are tried first.
+    "/api/v1/manufacturers/search": (query) => manufacturerSearch(query),
     "/api/v1/manufacturers/m1": () => [200, fixture("manufacturer-page.json")],
     "/api/v1/manufacturers/m1/risk": () => [200, fixture("risk-score.json")],
     "/api/v1/watchlist": (_query, _body, request) => listWatches(request),
@@ -246,6 +248,24 @@ function drugSearch(query) {
       query: q,
       matches,
       note: "Medicines are listed as CDSCO printed them, so the same medicine can appear more than once under different spellings.",
+      disclaimer: "Not medical advice. Data from CDSCO public alerts.",
+    },
+  ];
+}
+
+function manufacturerSearch(query) {
+  const q = query.get("q") ?? "";
+  const matches = q.toLowerCase().includes("marvex")
+    ? [fixture("manufacturer-page.json").manufacturer]
+    : [];
+  return [
+    200,
+    {
+      query: q,
+      matches,
+      note: "Companies are listed under the names CDSCO printed. A company that is not listed has no reported batch in this archive; that does not mean its medicines were tested and found safe.",
+      meaning:
+        "These are batches of this company's medicines that a government laboratory reported. This is a record of reporting history rather than of quality.",
       disclaimer: "Not medical advice. Data from CDSCO public alerts.",
     },
   ];

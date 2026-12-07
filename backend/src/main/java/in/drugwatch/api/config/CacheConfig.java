@@ -42,6 +42,7 @@ public class CacheConfig {
 
     public static final String DRUG_SEARCHES = "drugSearches";
     public static final String MANUFACTURER_PAGES = "manufacturerPages";
+    public static final String MANUFACTURER_SEARCHES = "manufacturerSearches";
     public static final String LATEST_ALERTS = "latestAlerts";
     public static final String BATCH_SEARCHES = "batchSearches";
 
@@ -55,6 +56,7 @@ public class CacheConfig {
             // crawler filling Redis with single-use keys.
             DRUG_SEARCHES, Duration.ofMinutes(30),
             BATCH_SEARCHES, Duration.ofMinutes(30),
+            MANUFACTURER_SEARCHES, Duration.ofMinutes(30),
             // One key for everybody, and the cheapest thing here to be wrong about.
             LATEST_ALERTS, Duration.ofHours(1));
 
@@ -66,6 +68,9 @@ public class CacheConfig {
         caches.put(
                 MANUFACTURER_PAGES,
                 cacheFor(ManufacturerService.ManufacturerPage.class, LIFETIMES.get(MANUFACTURER_PAGES)));
+        caches.put(
+                MANUFACTURER_SEARCHES,
+                cacheFor(ManufacturerService.ManufacturerSearchResult.class, LIFETIMES.get(MANUFACTURER_SEARCHES)));
         caches.put(LATEST_ALERTS, cacheFor(AlertService.LatestAlerts.class, LIFETIMES.get(LATEST_ALERTS)));
         caches.put(BATCH_SEARCHES, cacheFor(BatchSearchResult.class, LIFETIMES.get(BATCH_SEARCHES)));
 

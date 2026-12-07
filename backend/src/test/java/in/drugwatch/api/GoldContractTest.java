@@ -71,7 +71,13 @@ class GoldContractTest {
                 "dim_drug",
                 List.of("drug_id", "product_name", "generic_name", "dosage_form", "strengths", "drug_classes"),
                 "dim_manufacturer",
-                List.of("manufacturer_id", "canonical_name", "state_name", "first_alert_month", "last_alert_month"));
+                List.of(
+                        "manufacturer_id",
+                        "canonical_name",
+                        "name_variants",
+                        "state_name",
+                        "first_alert_month",
+                        "last_alert_month"));
 
         try (Connection connection = warehouse()) {
             for (var table : required.entrySet()) {

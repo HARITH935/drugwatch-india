@@ -29,6 +29,8 @@ const READER_PAGES: Array<[string, string]> = [
   ["drug search, empty", "/drugs/search"],
   ["drug search, with results", "/drugs/search?q=Zyntophil"],
   ["a drug page", "/drugs/d1"],
+  ["company search, empty", "/manufacturers/search"],
+  ["company search, with results", "/manufacturers/search?q=Marvex"],
   ["a manufacturer page", "/manufacturers/m1"],
   ["a real 404", "/drugs/doesnotexist"],
   ["dashboards", "/dashboards"],

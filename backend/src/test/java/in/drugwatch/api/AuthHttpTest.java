@@ -71,6 +71,12 @@ class AuthHttpTest {
         // and so is an account whose email nobody has confirmed - anyone can register with an
         // invented address, so that token proves nothing about who is reading.
         client.get().uri("/api/v1/alerts/latest").exchange().expectStatus().isUnauthorized();
+        // The company search names companies, so it sits behind the same wall (2026-12-07).
+        client.get()
+                .uri("/api/v1/manufacturers/search?q=Marvex")
+                .exchange()
+                .expectStatus()
+                .isUnauthorized();
 
         register("reader@example.com", "a-long-enough-password");
         String unconfirmed = loginAndGetAccessToken("reader@example.com", "a-long-enough-password");

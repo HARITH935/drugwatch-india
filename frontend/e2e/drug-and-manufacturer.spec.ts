@@ -63,3 +63,28 @@ test("searching for a medicine from the header finds it", async ({ page }) => {
 
   await expect(page.getByRole("link", { name: "Zyntophil Tablets 500 mg" })).toBeVisible();
 });
+
+test("searching for a company from the header reaches its page", async ({ page }) => {
+  await page.goto("/");
+
+  // Wait for the URL, not just the click - same reason as the medicine search above.
+  await Promise.all([
+    page.waitForURL(/\/manufacturers\/search$/),
+    page.getByRole("link", { name: "Find a company" }).click(),
+  ]);
+  await page.getByLabel("Company name").fill("Marvex");
+  await Promise.all([
+    page.waitForURL(/\/manufacturers\/search\?q=/),
+    page.getByRole("button", { name: "Search" }).click(),
+  ]);
+
+  // Counts are worded as reporting history, and "no match" is never "safe" (CLAUDE.md §6).
+  await expect(page.getByText("1 batch reported")).toBeVisible();
+  await expect(
+    page.getByText(/does not mean its medicines were tested and found safe/),
+  ).toBeVisible();
+
+  await page.getByRole("link", { name: "Marvex Labs" }).click();
+  await expect(page).toHaveURL(/\/manufacturers\/m1$/);
+  await expect(page.getByRole("heading", { name: "Marvex Labs" })).toBeVisible();
+});

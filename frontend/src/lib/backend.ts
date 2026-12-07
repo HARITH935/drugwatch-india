@@ -194,6 +194,27 @@ export function getManufacturer(id: string, accessToken: string): Promise<Manufa
   );
 }
 
+/** ManufacturerService.ManufacturerSearchResult (GET /api/v1/manufacturers/search) */
+export type ManufacturerSearchResult = {
+  query: string;
+  matches: Manufacturer[];
+  note: string;
+  meaning: string;
+  disclaimer: string;
+};
+
+export function searchManufacturers(
+  q: string,
+  accessToken: string,
+  limit = 20,
+): Promise<ManufacturerSearchResult> {
+  const query = new URLSearchParams({ q, limit: String(limit) });
+  return backendGet<ManufacturerSearchResult>(
+    `/api/v1/manufacturers/search?${query}`,
+    authHeaders(accessToken),
+  );
+}
+
 /** RiskService.RiskResult (GET /api/v1/manufacturers/{id}/risk).
  *
  * `available` is false for TWO distinct reasons the backend tells apart only in `meaning`'s

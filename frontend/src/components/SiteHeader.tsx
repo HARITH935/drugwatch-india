@@ -22,6 +22,12 @@ export async function SiteHeader() {
           >
             Find a medicine
           </Link>
+          <Link
+            href="/manufacturers/search"
+            className="text-accent-foreground underline underline-offset-2"
+          >
+            Find a company
+          </Link>
           <Link href="/dashboards" className="text-accent-foreground underline underline-offset-2">
             Dashboards
           </Link>

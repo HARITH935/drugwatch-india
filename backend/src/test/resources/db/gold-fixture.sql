@@ -40,6 +40,7 @@ CREATE TABLE gold.dim_manufacturer (
     state_name         text,
     first_alert_month  text,
     last_alert_month   text,
+    name_variants      text[],
     name_variant_count bigint
 );
 
@@ -70,12 +71,15 @@ INSERT INTO gold.dim_drug (drug_id, product_name, generic_name, dosage_form, str
     -- nothing in the product name says "Quenova", only the finding's brand_name does.
     ('d5', 'Telvorin Tablets IP 40 mg',  NULL,                   'Tablet', ARRAY['40 mg'], ARRAY[]::text[]);
 
-INSERT INTO gold.dim_manufacturer (manufacturer_id, canonical_name, state_name, first_alert_month, last_alert_month, name_variant_count) VALUES
-    ('m1', 'Marvex Laboratories Private Limited', 'Himachal Pradesh', '2024-01', '2026-03', 3),
-    ('m2', 'Ostrella Pharma Limited',             'Gujarat',          '2025-06', '2025-06', 1),
+-- name_variants: every spelling CDSCO printed. m1's alerts also called it "Rivex Pharma" (an
+-- invented old trading name), so a search for that must still reach m1.
+INSERT INTO gold.dim_manufacturer (manufacturer_id, canonical_name, state_name, first_alert_month, last_alert_month, name_variants, name_variant_count) VALUES
+    ('m1', 'Marvex Laboratories Private Limited', 'Himachal Pradesh', '2024-01', '2026-03',
+        ARRAY['Marvex Laboratories Private Limited', 'Marvex Labs Pvt. Ltd.', 'Rivex Pharma (Unit of Marvex)'], 3),
+    ('m2', 'Ostrella Pharma Limited',             'Gujarat',          '2025-06', '2025-06', ARRAY['Ostrella Pharma Limited'], 1),
     -- A company in the archive with no feature row at all: the risk proxy must say "not
     -- scoreable" rather than invent a number.
-    ('m2-no-features', 'Verdane Formulations Limited', 'Kerala',       '2026-01', '2026-01', 1);
+    ('m2-no-features', 'Verdane Formulations Limited', 'Kerala',       '2026-01', '2026-01', ARRAY['Verdane Formulations Limited'], 1);
 
 INSERT INTO gold.fact_nsq_sample
     (sample_id, drug_id, manufacturer_id, batch_no, alert_month, alert_month_start, failure_reason,

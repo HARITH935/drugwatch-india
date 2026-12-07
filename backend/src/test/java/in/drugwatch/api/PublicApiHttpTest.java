@@ -153,6 +153,30 @@ class PublicApiHttpTest {
     }
 
     @Test
+    void the_manufacturer_search_endpoint_answers() {
+        // Also proves "/search" is not swallowed by "/{id}" (which would be a 404 "No such company").
+        client.get()
+                .uri("/api/v1/manufacturers/search?q=Marvex")
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.matches[0].name")
+                .isEqualTo("Marvex Laboratories Private Limited")
+                .jsonPath("$.note")
+                .exists();
+    }
+
+    @Test
+    void the_manufacturer_search_refuses_a_too_short_query() {
+        client.get()
+                .uri("/api/v1/manufacturers/search?q=ab")
+                .exchange()
+                .expectStatus()
+                .isBadRequest();
+    }
+
+    @Test
     void the_latest_alerts_endpoint_answers() {
         client.get()
                 .uri("/api/v1/alerts/latest")

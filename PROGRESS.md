@@ -4311,6 +4311,28 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
       before 2026, and fails with the fix removed (mutation-checked).
     - 2 new tests (a same-month republish - the fixture drops and recreates the table exactly as
       publishing does - and the build stamp); 227 backend tests pass.
+- [x] **E. Search by company name** (2026-12-07, Harith: "yes")
+    - Before, a company's page was reachable only by first finding one of its batches.
+    - **API:** `GET /api/v1/manufacturers/search?q=` (3-120 characters, limit 1-50). Matches the
+      merged name and every spelling CDSCO printed (`name_variants`), by trigram similarity or
+      substring. Same login wall and rate limit as every data endpoint (they cover
+      `/api/v1/manufacturers/**` already); cached 30 min under the versioned keys of step D.
+      One shared query with the company page, so the counts agree (spurious rows excluded).
+    - **Ethics (CLAUDE.md §6):** ranked by name closeness then alphabetically - **never by how
+      many batches were reported**, so the result can't read as a "most reported" list (a test
+      pins it with a company that has more reports but a less close name). Every result carries
+      "batches reported ... reporting history rather than of quality", and the note says a
+      company that isn't listed has no reported batch here, "that does not mean its medicines
+      were tested and found safe".
+    - **Website:** "Find a company" in the header -> `/manufacturers/search` -> each result links
+      to the company page. Behind the login wall by default (closed unless listed public).
+    - Tests: 8 new backend (part of name, a printed variant, a typo, same count as the page,
+      ranking, the no-match wording, the HTTP endpoint and its 400, a stranger's 401, OpenAPI);
+      235 pass; `GoldContractTest` (now requires `name_variants`) and the role's privileges pass
+      against real gold. Real data: "Century Nova" -> 2 companies in 29 ms, no index needed for
+      2,734 rows. Website: 73 unit; browser 142 passed (a click-through, login wall, WCAG + no
+      phone overflow for both new pages). One existing watchlist browser test failed once and
+      passed on retry - unrelated, noted.
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
@@ -4676,3 +4698,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-07 | The monthly DAG publishes gold to Neon and backs raw up off-site by itself; the restore is killed after 10 min (pg_restore ignores server-side timeouts) | ADR 0021 amendment, `monthly_pipeline.py` |
 | 2026-12-07 | A launchd login job starts Docker + Airflow on the Mac; `monthly_pipeline` unpaused (it had never been able to run on schedule). First scheduled run succeeded end to end, after a JAVA_HOME fix | `infra/mac/`, ADR 0021 amendment |
 | 2026-12-07 | Cache keys carry the gold table's OID (changes on every publish) and the build time (changes on every deploy), not just the alert month | `DataVersion`, `DataVersionKeyGenerator` |
+| 2026-12-07 | Company search ranks by name closeness, never by report count - a count-first list would read as "worst offenders" (CLAUDE.md §6) | `ManufacturerService.search` |
