@@ -117,6 +117,47 @@ class BatchSearchTest {
                 .contains("Zyntophil Tablets IP 40 mg", "Brivolax Oral Suspension");
     }
 
+    // ------------------------------------------------------------------ brands
+
+    @Test
+    void a_batch_is_found_by_the_brand_printed_on_the_strip() {
+        // Telenova / CT26006, October 2026: the portal printed only "Telmisartan Tablets IP 40 mg"
+        // as the product and gave the brand in its own field, so searching the brand on the strip
+        // said "not found" although the batch was in the archive.
+        BatchSearchResult result = search.search("Quenova", "QN26006");
+
+        assertThat(result.outcome()).isEqualTo(BatchSearchResult.Outcome.FLAGGED);
+        Finding finding = result.findings().getFirst();
+        assertThat(finding.brandName()).isEqualTo("Quenova Tablets");
+        assertThat(finding.productName()).isEqualTo("Telvorin Tablets IP 40 mg"); // why it matched
+    }
+
+    @Test
+    void the_generic_name_still_finds_a_branded_batch() {
+        assertThat(search.search("Telvorin", "QN26006").outcome()).isEqualTo(BatchSearchResult.Outcome.FLAGGED);
+    }
+
+    @Test
+    void a_branded_batch_under_another_name_is_a_close_match_never_a_match() {
+        BatchSearchResult result = search.search("Zyntophil", "QN26006");
+
+        assertThat(result.outcome()).isEqualTo(BatchSearchResult.Outcome.NOT_FOUND);
+        assertThat(result.sameBatchOtherMedicines())
+                .extracting(Finding::brandName)
+                .containsExactly("Quenova Tablets");
+    }
+
+    @Test
+    void a_finding_with_no_brand_is_still_a_close_match() {
+        // The close-match query negates "product name OR brand matches"; with a NULL brand that
+        // negation is NULL, not true, and would silently drop every brand-less finding.
+        BatchSearchResult result = search.search("Calmirex", "KA018");
+
+        assertThat(result.sameBatchOtherMedicines())
+                .isNotEmpty()
+                .allSatisfy(finding -> assertThat(finding.brandName()).isNull());
+    }
+
     // ------------------------------------------------------------------ spurious findings
 
     @Test

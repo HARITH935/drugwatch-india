@@ -59,6 +59,11 @@ export default async function DrugSearchPage({ searchParams }: PageProps<"/drugs
                   >
                     {drug.productName}
                   </Link>
+                  {drug.brandNames.length > 0 && (
+                    <p className="text-sm text-muted-foreground">
+                      Reported under: {drug.brandNames.join(", ")}
+                    </p>
+                  )}
                   <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
                     <span>{batches(drug.findings)} reported</span>
                     {drug.drugClasses.map((drugClass) => (

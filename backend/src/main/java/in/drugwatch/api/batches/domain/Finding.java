@@ -12,11 +12,16 @@ import java.util.List;
  * <p>{@code manufacturerName} is null for a spurious finding, and that is structural rather than
  * careful coding: {@code gold.fact_nsq_sample} carries no {@code manufacturer_id} for those rows
  * at all (Phase 4), so there is nothing to join to. The copied brand is in {@code nameOnPack}.
+ *
+ * <p>{@code brandName} is the brand reported for this batch, or null when none was stated. It is
+ * shown beside {@code productName} because the portal often prints only the generic name there:
+ * a reader who searched "Telenova" must be able to see why "Telmisartan Tablets IP 40 mg" matched.
  */
 public record Finding(
         String batchNumber,
         String alertMonth,
         String productName,
+        String brandName,
         String failureReason,
         List<String> failureCategories,
         boolean spurious,

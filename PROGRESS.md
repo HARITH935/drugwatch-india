@@ -4205,17 +4205,40 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
       success** unless `drugwatch_api` and `superset_reader` can read every gold table. Tested on
       a local Neon-shaped database: the old script, run twice, left both roles unable to read
       (the bug reproduced); the new one, run twice, kept both; with a grant removed it exits 1.
-      **Not yet proven on real Neon:** two re-runs stalled mid-upload (Docker Desktop's network
-      after the Mac slept - the container sent no bytes for minutes, then Docker itself started
-      returning 500). Each was aborted safely: one transaction, so the live data never changed;
-      the abandoned Neon session was terminated so it held no locks. B's first cloud run proves it.
+      Two re-runs first stalled mid-upload (Docker Desktop's network after the Mac slept - the
+      container sent no bytes for minutes, then Docker itself returned 500). Each was aborted
+      safely: one transaction, so the live data never changed, and the abandoned Neon session was
+      terminated so it held no locks. **Proven on real Neon 2026-12-07** (the brand publish
+      below): "ok: drugwatch_api and superset_reader can read every gold table", live API 200.
     - ⚠️ **Found: brand names are lost for portal rows.** CDSCO's portal sends the brand
       separately (`str_brand_name` = "Telenova Tablets"); `brand_generic.py` keeps it in bronze as
       `brand_name` and says "reconciling the two is left to dbt", but `build_silver` selects only
       `split_brand_name`, so the portal's brand never reaches silver, and the API searches
-      `product_name` only. So **"Telenova" finds nothing; "Telmisartan" finds it.** Fix pending
-      Harith's OK.
-- [ ] **B. Monthly update on GitHub Actions** - B1 (can GitHub reach CDSCO?) next.
+      `product_name` only. So **"Telenova" finds nothing; "Telmisartan" finds it.**
+- [x] **Brand fix** (2026-12-07, Harith: "both")
+    - Bronze profile first: of 7,329 portal rows, 6,163 say `NA`, 19 `Nil`/`NIL`, no other
+      placeholder spelling; ~1,150 carry a real brand.
+    - **silver** (`build_silver.brand_name_of`, same rule in `pandas_pipeline`): the portal's
+      own brand when real, else the split one. 47 tests incl. both engines agreeing on it.
+    - **gold - a modelling call:** one generic product name is reported under many brands, so
+      the brand is a fact about a batch. `fact_nsq_sample.brand_name` added; `dim_drug.brand_name`
+      kept only when every finding names the same brand (else null), so `drug_id`s and every
+      drug page URL stay the same. `dbt build` 95/95, `drug_id` still unique (5,856).
+      Result: **2,569 of 7,449 findings have a brand**; CT26006 -> "Telenova Tablets".
+    - **API:** batch search, its close matches, drug search and watchlist emails all match the
+      brand too; `Finding.brandName`, `DrugSummary.brandNames`. The close-match query negates
+      "name OR brand matches" through `coalesce(..., false)` - without it NULL brands would vanish
+      from close matches (a test pins it). 224 tests pass; `GoldContractTest` now requires
+      `brand_name` and passes against real gold.
+    - **Website:** "Brand: ..." on each finding card; "Reported under: ..." on drug search and
+      drug pages. 73 unit tests, 18/18 batch + drug e2e.
+    - Order kept safe: gold (with the new column) published to Neon **before** the code, so the
+      running API never asked for a column that wasn't there.
+- [ ] **B. Monthly update** - ❌ **B1: GitHub cannot reach CDSCO.** Two runs of
+      `cdsco-reachability.yml`: no TCP connection at all (`connect=0`, cut at 30 s), while the Mac
+      connects in ~1 s - CDSCO drops traffic from GitHub's network. ADR 0003: never disguise the
+      client, so downloads stay on the Mac. Next: the plan's fallback - the Mac runs the whole
+      update on its own (publish as the DAG's last task).
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
@@ -4576,3 +4599,5 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-05 | Login with a confirmed email replaces both the shared password and the wait for CDSCO's permission; the permission request stays open (not a licence) | ADR 0022 |
 | 2026-12-05 | Superset's Public role is empty: Flask-AppBuilder applies Public's grants to every user, so it is not a "strangers only" role - anything granted there is granted to all | `configure_public_role.py`, `configure_embedding.py` |
 | 2026-12-06 | Phase 12 closed. Demo video dropped (Harith): the deployed site is the demo. Docs finished as README + `docs/methodology.md` | Harith |
+| 2026-12-07 | Brand per finding: `fact_nsq_sample.brand_name` (portal field first, split second); `dim_drug.brand_name` only when unambiguous, so drug ids and URLs don't change | `build_silver.py`, `fact_nsq_sample.sql`, `dim_drug.sql` |
+| 2026-12-07 | CDSCO refuses GitHub's runners (no TCP connection); the monthly update stays on the Mac rather than routing around the block (ADR 0003) | `cdsco-reachability.yml` |

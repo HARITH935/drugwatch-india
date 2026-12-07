@@ -48,6 +48,7 @@ CREATE TABLE gold.fact_nsq_sample (
     drug_id             text,
     manufacturer_id     text,
     batch_no            text,
+    brand_name          text,
     alert_month         text,
     alert_month_start   date,
     failure_reason      text,
@@ -64,7 +65,10 @@ INSERT INTO gold.dim_drug (drug_id, product_name, generic_name, dosage_form, str
     ('d1', 'Zyntophil Tablets IP 40 mg', 'Zyntophil Tablets IP', 'Tablet', ARRAY['40 mg'], ARRAY['Antihypertensive / cardiovascular']),
     ('d2', 'Zyntophil Tab. 40mg',        'Zyntophil Tablets IP', 'Tablet', ARRAY['40 mg'], ARRAY['Antihypertensive / cardiovascular']),
     ('d3', 'Brivolax Oral Suspension',   NULL,                   'Suspension', ARRAY['100 mg/5 ml'], ARRAY['Antibiotic']),
-    ('d4', 'Calmirex Cough Syrup',       NULL,                   'Syrup', ARRAY[]::text[], ARRAY[]::text[]);
+    ('d4', 'Calmirex Cough Syrup',       NULL,                   'Syrup', ARRAY[]::text[], ARRAY[]::text[]),
+    -- A generic product name the portal reports under a brand of its own (the Telenova case):
+    -- nothing in the product name says "Quenova", only the finding's brand_name does.
+    ('d5', 'Telvorin Tablets IP 40 mg',  NULL,                   'Tablet', ARRAY['40 mg'], ARRAY[]::text[]);
 
 INSERT INTO gold.dim_manufacturer (manufacturer_id, canonical_name, state_name, first_alert_month, last_alert_month, name_variant_count) VALUES
     ('m1', 'Marvex Laboratories Private Limited', 'Himachal Pradesh', '2024-01', '2026-03', 3),
@@ -75,22 +79,25 @@ INSERT INTO gold.dim_manufacturer (manufacturer_id, canonical_name, state_name, 
 
 INSERT INTO gold.fact_nsq_sample
     (sample_id, drug_id, manufacturer_id, batch_no, alert_month, alert_month_start, failure_reason,
-     failure_categories, is_spurious, name_on_pack, reported_by, lab_type, reported_state_name, source_url) VALUES
+     failure_categories, is_spurious, name_on_pack, reported_by, lab_type, reported_state_name, source_url, brand_name) VALUES
     -- Punctuated batch number: a user typing KA018 must find this.
     ('s1', 'd1', 'm1', 'KA/018', '2026-03', DATE '2026-03-01', 'Dissolution',
-     ARRAY['Dissolution'], false, NULL, 'CDL Kolkata', 'Central', 'West Bengal', 'https://example.invalid/alert/2026-03.pdf'),
+     ARRAY['Dissolution'], false, NULL, 'CDL Kolkata', 'Central', 'West Bengal', 'https://example.invalid/alert/2026-03.pdf', NULL),
     -- Same batch number, a DIFFERENT medicine: this is a "close match", not a match.
     ('s2', 'd3', 'm2', 'KA-018', '2025-06', DATE '2025-06-01', 'Assay',
-     ARRAY['Assay'], false, NULL, 'DTL Ahmedabad', 'State', 'Gujarat', 'https://example.invalid/alert/2025-06.pdf'),
+     ARRAY['Assay'], false, NULL, 'DTL Ahmedabad', 'State', 'Gujarat', 'https://example.invalid/alert/2025-06.pdf', NULL),
     -- The sentinel. 22 real findings carry "Not applicable" as the batch number.
     ('s3', 'd4', 'm1', 'Not applicable', '2025-01', DATE '2025-01-01', 'Description',
-     ARRAY['Description'], false, NULL, 'CDTL Mumbai', 'Central', 'Maharashtra', 'https://example.invalid/alert/2025-01.pdf'),
+     ARRAY['Description'], false, NULL, 'CDTL Mumbai', 'Central', 'Maharashtra', 'https://example.invalid/alert/2025-01.pdf', NULL),
     -- A spurious finding: no manufacturer_id at all, and the copied brand in name_on_pack.
     ('s4', 'd1', NULL, 'SPU-77', '2026-02', DATE '2026-02-01', 'Spurious',
-     ARRAY['Spurious'], true, 'Zyntophil', 'CDL Kolkata', 'Central', 'West Bengal', 'https://example.invalid/alert/2026-02.pdf'),
+     ARRAY['Spurious'], true, 'Zyntophil', 'CDL Kolkata', 'Central', 'West Bengal', 'https://example.invalid/alert/2026-02.pdf', NULL),
     -- A second finding for the same medicine, so "multiple findings" is exercised.
     ('s5', 'd2', 'm1', 'KA 018', '2025-11', DATE '2025-11-01', 'Assay and Dissolution',
-     ARRAY['Assay','Dissolution'], false, NULL, 'DTL Shimla', 'State', 'Himachal Pradesh', 'https://example.invalid/alert/2025-11.pdf');
+     ARRAY['Assay','Dissolution'], false, NULL, 'DTL Shimla', 'State', 'Himachal Pradesh', 'https://example.invalid/alert/2025-11.pdf', NULL),
+    -- Reported under its brand only: a reader holding the strip searches "Quenova".
+    ('s6', 'd5', NULL, 'QN26006', '2024-08', DATE '2024-08-01', 'Description',
+     ARRAY['Description'], false, NULL, 'FDAL Mumbai', 'State', 'Maharashtra', 'https://example.invalid/alert/2024-08.json', 'Quenova Tablets');
 
 -- The feature table the risk proxy reads. Only the columns it uses, with invented values: the
 -- point of these rows is the shape (a null share, a company with history before the training

@@ -59,6 +59,18 @@ class PublicEndpointsTest {
     }
 
     @Test
+    void search_finds_a_medicine_by_a_brand_it_was_reported_under() {
+        // The brand is on the finding, not in the product name: "Quenova" appears nowhere in
+        // "Telvorin Tablets IP 40 mg", and the result says which brands matched.
+        var result = drugs.search("Quenova", 20);
+
+        assertThat(result.matches()).singleElement().satisfies(drug -> {
+            assertThat(drug.productName()).isEqualTo("Telvorin Tablets IP 40 mg");
+            assertThat(drug.brandNames()).containsExactly("Quenova Tablets");
+        });
+    }
+
+    @Test
     void search_survives_a_typo() {
         // pg_trgm's reason for being here (decision B): a user misremembering a long medicine
         // name should still find it.

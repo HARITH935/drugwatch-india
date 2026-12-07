@@ -57,6 +57,7 @@ class GoldContractTest {
                         "drug_id",
                         "manufacturer_id",
                         "batch_no",
+                        "brand_name", // searched and shown since the Telenova fix
                         "alert_month",
                         "alert_month_start",
                         "failure_reason",

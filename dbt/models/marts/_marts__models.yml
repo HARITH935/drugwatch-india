@@ -28,6 +28,11 @@ models:
                 to: "ref('dim_drug')"
                 field: "drug_id"
         description: "FK to dim_drug (the product name as printed)."
+      - name: brand_name
+        description: >
+          The brand reported for this batch: the portal's own brand field where it holds one,
+          else the brand split unambiguously out of the printed name; null means 'not stated'.
+          Per finding, because one product name is reported under many brands.
       - name: alert_date_id
         data_tests:
           - not_null
@@ -141,8 +146,9 @@ models:
 
   - name: dim_drug
     description: >
-      One row per product name as CDSCO printed it (5,651). Verified: a product name never carries
-      two different dosage forms, generic/brand names or strength lists. Differently-printed names
+      One row per product name as CDSCO printed it. Verified: a product name never carries two
+      different dosage forms, generic names or strength lists. `brand_name` is filled only when
+      every finding of the product reports the same brand; the brand per finding is on the fact. Differently-printed names
       for the same medicine are NOT merged - that needs the same reviewed evidence Phase 3 used
       for manufacturers.
       Plan §8.1's `drug_class` is here as `drug_classes` - plural, because 530 of 7,126 findings

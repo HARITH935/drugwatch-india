@@ -10,6 +10,7 @@ function finding(overrides: Partial<Finding> = {}): Finding {
     batchNumber: "TB-1201",
     alertMonth: "2026-03",
     productName: "Zyntophil Tablets 500 mg",
+    brandName: null,
     failureReason: "Assay",
     failureCategories: ["Assay"],
     spurious: false,
@@ -29,6 +30,7 @@ function page(overrides: Partial<DrugPage> = {}): DrugPage {
       drugId: "d1",
       productName: "Zyntophil Tablets 500 mg",
       genericName: "Zyntophilin",
+      brandNames: [],
       dosageForm: "Tablet",
       strengths: ["500 mg"],
       drugClasses: ["Analgesic"],
@@ -44,6 +46,21 @@ function page(overrides: Partial<DrugPage> = {}): DrugPage {
 }
 
 describe("DrugPageView", () => {
+  it("lists the brands the medicine was reported under", () => {
+    const base = page();
+    render(
+      <DrugPageView
+        page={{ ...base, drug: { ...base.drug, brandNames: ["Quenova Tablets", "Telvo 40"] } }}
+      />,
+    );
+    expect(screen.getByText("Reported under: Quenova Tablets, Telvo 40")).toBeInTheDocument();
+  });
+
+  it("says nothing about brands when none was reported", () => {
+    render(<DrugPageView page={page()} />);
+    expect(screen.queryByText(/Reported under/)).not.toBeInTheDocument();
+  });
+
   it("shows the medicine's name, generic name and dosage form", () => {
     render(<DrugPageView page={page()} />);
     expect(screen.getByRole("heading", { name: "Zyntophil Tablets 500 mg" })).toBeInTheDocument();

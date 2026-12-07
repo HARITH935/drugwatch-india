@@ -97,6 +97,9 @@ def spark_rows(spark, pdf_over: dict | None = None, portal_over: dict | None = N
             {"manufacturer": "M/s. Jackson Laboratories Pvt. Ltd., Plot 7, Baddi"},
             {"manufacturer": "Jackson Laboratories Private.Limited, Baddi"},
         ),
+        # The portal's own brand field: a real brand wins, a placeholder falls back to the split.
+        ("a portal brand of its own", None, {"brand_name": "Telenova Tablets"}),
+        ("a placeholder brand", None, {"brand_name": " Nil "}),
         # Deferred date formats, placeholders and mojibake all have to agree too.
         (
             "awkward values",

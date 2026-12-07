@@ -1,9 +1,14 @@
 -- One row per medicine, as CDSCO printed its name.
 --
 -- The grain is the product name, and that is a measured choice, not an assumption: across all
--- 7,126 rows, no product name ever carries two different dosage forms, generic names, brand names
--- or strength lists (checked in SQL first - 0 exceptions). So the name determines the rest, and a
--- wider grain would only invent duplicates.
+-- 7,126 rows, no product name ever carries two different dosage forms, generic names or strength
+-- lists (checked in SQL first - 0 exceptions). So the name determines the rest, and a wider grain
+-- would only invent duplicates.
+--
+-- The brand is the exception since 2026-12-06. It used to be split out of the product name, so it
+-- was constant per name by construction. The portal's own brand field is not: one generic product
+-- name is reported under many brands. So the brand per finding is on fact_nsq_sample, and here it
+-- is kept only when every finding of the product names the same one - otherwise null.
 --
 -- What this does NOT do is decide that two differently-printed names are the same medicine.
 -- "Paracetamol Tablets IP 500 mg" and "Paracetamol Tab. 500mg" stay two rows. Resolving those is
@@ -55,7 +60,9 @@ final as (
         -- Filled only where Phase 3 could split the name without guessing (~20% of rows), so a
         -- null here means "not stated unambiguously", never "no brand".
         generic_name,
-        brand_name,
+        -- One brand only when it is the only one ever reported for this product name: picking one
+        -- of several would label the others' batches with the wrong brand.
+        case when count(distinct brand_name) = 1 then min(brand_name) end as brand_name,
         dosage_form,
         strengths,
 
@@ -68,7 +75,7 @@ final as (
     -- grouping by all of them is free (they are constant per product_name, proven above) and
     -- says so in the code. No count of findings here, for the same reason as dim_manufacturer:
     -- a dimension describes a thing, the marts do the counting.
-    group by product_name, generic_name, brand_name, dosage_form, strengths, classes.drug_classes
+    group by product_name, generic_name, dosage_form, strengths, classes.drug_classes
 
 )
 

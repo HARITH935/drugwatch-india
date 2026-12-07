@@ -47,6 +47,10 @@ select
     -- what was found
     samples.batch_no,
     samples.batch_no_raw,
+    -- The brand as reported for THIS batch. It lives here, not only on dim_drug, because the
+    -- portal reports one generic product under many brands ("Telmisartan Tablets IP 40 mg" as
+    -- Telenova, Telma, ...): a brand is a fact about a batch, the product name is the dimension.
+    samples.brand_name,
     samples.mfg_date,
     samples.expiry_date,
     samples.dates_valid,

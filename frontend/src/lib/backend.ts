@@ -87,7 +87,8 @@ export function getLatestAlerts(accessToken: string): Promise<LatestAlerts> {
 export type Finding = {
   batchNumber: string;
   alertMonth: string;
-  productName: string;
+  productName: string; // as CDSCO printed it - often only the generic name
+  brandName: string | null; // the brand reported for this batch ("Telenova Tablets"), if any
   failureReason: string | null;
   failureCategories: string[];
   spurious: boolean;
@@ -124,6 +125,7 @@ export type DrugSummary = {
   drugId: string;
   productName: string;
   genericName: string | null;
+  brandNames: string[]; // every brand its findings were reported under (often none)
   dosageForm: string | null;
   strengths: string[];
   drugClasses: string[];

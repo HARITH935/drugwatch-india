@@ -210,6 +210,16 @@ class WatchlistTest {
     }
 
     @Test
+    void a_watched_brand_is_notified_when_a_batch_is_reported_under_it() {
+        // A reader watches the name on their strip; the product name never contains it.
+        long reader = user("reader@example.com", true);
+        var watch = watchlist.add(reader, "Quenova");
+        backdate(watch.id(), "2020-01");
+
+        assertThat(notifier.runOnce()).isEqualTo(1); // 2024-08, the one finding under that brand
+    }
+
+    @Test
     void a_term_only_matches_whole_words() {
         // "oral" must not match "Brivolax Oral Suspension" via a substring of something else, and
         // more importantly a short fragment must not match everything. The fixture has

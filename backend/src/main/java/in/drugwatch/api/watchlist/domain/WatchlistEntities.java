@@ -155,7 +155,8 @@ interface AlertNotificationRepository extends JpaRepository<AlertNotificationEnt
                         JOIN gold.dim_drug d ON d.drug_id = f.drug_id
                         WHERE f.alert_month > w.since_alert_month
                           AND (d.product_name ~* ('\\y' || w.term_norm || '\\y')
-                               OR coalesce(d.generic_name, '') ~* ('\\y' || w.term_norm || '\\y'))
+                               OR coalesce(d.generic_name, '') ~* ('\\y' || w.term_norm || '\\y')
+                               OR coalesce(f.brand_name, '') ~* ('\\y' || w.term_norm || '\\y'))
                         GROUP BY f.alert_month
                     ) m ON true
                     WHERE u.email_verified

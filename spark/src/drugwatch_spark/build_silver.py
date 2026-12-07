@@ -103,6 +103,26 @@ SILVER_COLUMNS = [
 ]  # fmt: skip
 
 
+# The portal sends a medicine's brand in a field of its own (`str_brand_name`, e.g. "Telenova
+# Tablets") and writes "NA" (6,163 of 7,329 rows) or "Nil"/"NIL" (19) when there is none. Until
+# 2026-12-06 silver kept only the brand brand_generic splits out of the product name, so the
+# portal's ~1,150 real brands never reached gold - and a reader searching the name on their strip
+# ("Telenova") found nothing although the batch was there under "Telmisartan".
+BRAND_PLACEHOLDER = frozenset({"na", "nil", "n/a", "-", "--"})
+
+
+def brand_name_of(df: DataFrame) -> Column:
+    """The brand: the portal's own field when it holds a real value, else the one brand_generic
+    split out of the product name. The portal's comes first because it is CDSCO's own answer;
+    the split is our reading of a printed cell. PDF rows have no such field, so they keep the
+    split exactly as before."""
+    if "brand_name" not in df.columns:
+        return F.col("split_brand_name")
+    own = F.trim(F.col("brand_name"))
+    real = F.when((own != "") & ~F.lower(own).isin(*BRAND_PLACEHOLDER), own)
+    return F.coalesce(real, F.col("split_brand_name"))
+
+
 def product_name_of(df: DataFrame) -> Column:
     """The medicine's name, wherever this source keeps it: portal NSQ rows use `generic_name`,
     PDF rows and the portal's spurious tab use `product_name`. Never both on one row."""
@@ -194,7 +214,7 @@ def to_silver_columns(df: DataFrame) -> DataFrame:
         F.col("dates_valid"),
         F.col("product_name_raw"),
         F.col("split_generic_name").alias("generic_name"),
-        F.col("split_brand_name").alias("brand_name"),
+        brand_name_of(df).alias("brand_name"),
         F.col("dosage_form"),
         F.col("strengths"),
         F.col("manufacturer_raw"),

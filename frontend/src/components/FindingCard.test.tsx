@@ -11,6 +11,7 @@ function finding(overrides: Partial<Finding> = {}): Finding {
     batchNumber: "TB-1201",
     alertMonth: "2026-03",
     productName: "Zyntophil Tablets 500 mg",
+    brandName: null,
     failureReason: "Assay",
     failureCategories: ["Assay"],
     spurious: false,
@@ -33,6 +34,25 @@ describe("FindingCard", () => {
       "href",
       "https://cdsco.example.invalid/alert.pdf",
     );
+  });
+
+  it("shows the brand reported for the batch, so a brand search explains its match", () => {
+    // The Telenova case: the product is printed as the generic name only.
+    render(
+      <FindingCard
+        finding={finding({
+          productName: "Telvorin Tablets IP 40 mg",
+          brandName: "Quenova Tablets",
+        })}
+      />,
+    );
+    expect(screen.getByText("Telvorin Tablets IP 40 mg")).toBeInTheDocument();
+    expect(screen.getByText("Brand: Quenova Tablets")).toBeInTheDocument();
+  });
+
+  it("shows no brand line when none was reported", () => {
+    render(<FindingCard finding={finding()} />);
+    expect(screen.queryByText(/^Brand:/)).not.toBeInTheDocument();
   });
 
   it("shows the manufacturer for an ordinary finding", () => {

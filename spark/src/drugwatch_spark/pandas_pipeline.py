@@ -28,7 +28,13 @@ from collections import Counter
 import pandas as pd
 
 from drugwatch_spark.brand_generic import split_brand_generic
-from drugwatch_spark.build_silver import PDF_TEXT, PORTAL_TEXT, SILVER_COLUMNS, SPURIOUS
+from drugwatch_spark.build_silver import (
+    BRAND_PLACEHOLDER,
+    PDF_TEXT,
+    PORTAL_TEXT,
+    SILVER_COLUMNS,
+    SPURIOUS,
+)
 from drugwatch_spark.deduplicate import (
     BATCH_PLACEHOLDER,
     PREFERRED_METHOD,
@@ -203,6 +209,15 @@ def product_name_of(frame: pd.DataFrame) -> pd.Series:
     return frame["product_name"]
 
 
+def brand_name_of(frame: pd.DataFrame) -> pd.Series:
+    """The portal's own brand when real, else the split one (build_silver.brand_name_of)."""
+    if "brand_name" not in frame.columns:
+        return frame["split_brand_name"]
+    own = frame["brand_name"].astype("object").str.strip()
+    real = own.notna() & (own != "") & ~own.str.lower().isin(BRAND_PLACEHOLDER)
+    return own.where(real, frame["split_brand_name"])
+
+
 def keep_raw(frame: pd.DataFrame) -> pd.DataFrame:
     for field in ("batch_no", "mfg_date", "expiry_date", "manufacturer"):
         frame[f"{field}_raw"] = frame[field]
@@ -252,7 +267,7 @@ def to_silver_columns(frame: pd.DataFrame) -> pd.DataFrame:
             "dates_valid": frame["dates_valid"],
             "product_name_raw": frame["product_name_raw"],
             "generic_name": frame["split_generic_name"],
-            "brand_name": frame["split_brand_name"],
+            "brand_name": brand_name_of(frame),
             "dosage_form": frame["dosage_form"],
             "strengths": frame["strengths"],
             "manufacturer_raw": frame["manufacturer_raw"],

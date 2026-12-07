@@ -13,6 +13,9 @@ export function DrugPageView({ page }: { page: DrugPage }) {
       <header className="space-y-2">
         <h1 className="text-2xl font-bold">{drug.productName}</h1>
         {drug.genericName && <p className="text-muted-foreground">{drug.genericName}</p>}
+        {drug.brandNames.length > 0 && (
+          <p className="text-muted-foreground">Reported under: {drug.brandNames.join(", ")}</p>
+        )}
 
         <div className="flex flex-wrap gap-1.5">
           {drug.dosageForm && <Badge variant="neutral">{drug.dosageForm}</Badge>}

@@ -11,6 +11,7 @@ function finding(overrides: Partial<Finding> = {}): Finding {
     batchNumber: "TB-1201",
     alertMonth: "2026-03",
     productName: "Zyntophil Tablets 500 mg",
+    brandName: null,
     failureReason: "Assay",
     failureCategories: ["Assay"],
     spurious: false,

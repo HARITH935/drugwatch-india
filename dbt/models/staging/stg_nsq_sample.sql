@@ -58,8 +58,9 @@ final as (
         expiry_date_raw,
         dates_valid,
 
-        -- the medicine. product_name is the name as the document printed it; generic_name and
-        -- brand_name are filled only where the split was unambiguous (~20% of rows).
+        -- the medicine. product_name is the name as the document printed it; generic_name is
+        -- filled only where the split was unambiguous (~20% of rows). brand_name is the portal's
+        -- own brand field where it holds one, else the unambiguous split (build_silver).
         product_name_raw as product_name,
         generic_name,
         brand_name,

@@ -28,6 +28,8 @@ public class DrugRepository {
 
     private static final String DRUG_WITH_COUNTS = """
             SELECT d.drug_id, d.product_name, d.generic_name, d.dosage_form, d.strengths, d.drug_classes,
+                   -- every brand this product was reported under, so a page can say so
+                   array_remove(array_agg(DISTINCT f.brand_name ORDER BY f.brand_name), NULL) AS brand_names,
                    count(f.sample_id) AS findings,
                    min(f.alert_month) AS first_alert_month,
                    max(f.alert_month) AS last_alert_month
@@ -52,7 +54,7 @@ public class DrugRepository {
     /** Findings for one medicine, newest alert first. */
     public List<Finding> findingsFor(String drugId) {
         return jdbc.sql("""
-                        SELECT f.batch_no, f.alert_month, d.product_name, f.failure_reason,
+                        SELECT f.batch_no, f.alert_month, d.product_name, f.brand_name, f.failure_reason,
                                f.failure_categories, f.is_spurious, f.name_on_pack,
                                f.manufacturer_id, m.canonical_name AS manufacturer_name,
                                f.reported_by, f.lab_type, f.source_url
@@ -78,6 +80,10 @@ public class DrugRepository {
                         // The ILIKE beside it catches substrings that trigram similarity scores
                         // below the threshold - "Zynto" against a long product name.
                         + " WHERE d.product_name % :text OR d.product_name ILIKE '%' || :text || '%'"
+                        // A brand is reported per finding (gold.fact_nsq_sample), not per product
+                        // name, so "Telenova" finds the generic product it was reported under.
+                        + " OR EXISTS (SELECT 1 FROM gold.fact_nsq_sample b WHERE b.drug_id = d.drug_id"
+                        + " AND b.brand_name ILIKE '%' || :text || '%')"
                         + " GROUP BY d.drug_id, d.product_name, d.generic_name, d.dosage_form,"
                         + " d.strengths, d.drug_classes"
                         + " ORDER BY similarity(d.product_name, :text) DESC, count(f.sample_id) DESC"
@@ -93,6 +99,7 @@ public class DrugRepository {
                 row.getString("drug_id"),
                 row.getString("product_name"),
                 row.getString("generic_name"),
+                toList(row.getArray("brand_names")),
                 row.getString("dosage_form"),
                 toList(row.getArray("strengths")),
                 toList(row.getArray("drug_classes")),
@@ -107,6 +114,7 @@ public class DrugRepository {
                 row.getString("batch_no"),
                 row.getString("alert_month"),
                 row.getString("product_name"),
+                row.getString("brand_name"),
                 row.getString("failure_reason"),
                 toList(row.getArray("failure_categories")),
                 spurious,

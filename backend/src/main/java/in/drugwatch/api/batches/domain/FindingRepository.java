@@ -31,6 +31,7 @@ public class FindingRepository {
             SELECT f.batch_no,
                    f.alert_month,
                    d.product_name,
+                   f.brand_name,
                    f.failure_reason,
                    f.failure_categories,
                    f.is_spurious,
@@ -51,11 +52,20 @@ public class FindingRepository {
         this.jdbc = JdbcClient.create(dataSource);
     }
 
-    /** Findings whose batch matches exactly and whose product name contains the search text. */
+    /**
+     * The medicine part of a match: the search text appears in the product name OR in the brand
+     * reported for that batch. The brand matters because the portal often prints only the generic
+     * name ("Telmisartan Tablets IP 40 mg") and gives the brand on the strip ("Telenova") in a
+     * field of its own - searching the product name alone told that reader "not found".
+     */
+    private static final String NAMES_MEDICINE =
+            "(d.product_name ILIKE '%' || :drug || '%' OR f.brand_name ILIKE '%' || :drug || '%')";
+
+    /** Findings whose batch matches exactly and whose product name or brand contains the text. */
     public List<Finding> findByBatchAndDrug(String normalisedBatch, String drugText) {
         return jdbc.sql(SELECT_FINDING
                         + " WHERE " + NORMALISED_BATCH + " = :batch"
-                        + " AND d.product_name ILIKE '%' || :drug || '%'"
+                        + " AND " + NAMES_MEDICINE
                         + " ORDER BY f.alert_month DESC LIMIT 100")
                 .param("batch", normalisedBatch)
                 .param("drug", drugText)
@@ -64,14 +74,17 @@ public class FindingRepository {
     }
 
     /**
-     * Findings with the same batch number but a product name that does not contain the search
-     * text. §4.1's "close matches": the batch is in the archive, attached to a medicine the user
+     * Findings with the same batch number but neither a product name nor a brand that contains
+     * the search text - exactly the rows {@link #findByBatchAndDrug} leaves out, so no finding is
+     * ever both a match and a close match. §4.1's "close matches": the batch is in the archive, attached to a medicine the user
      * did not name - which is worth showing, and is not the same as a match.
      */
     public List<Finding> findByBatchOnly(String normalisedBatch, String excludedDrugText) {
         return jdbc.sql(SELECT_FINDING
                         + " WHERE " + NORMALISED_BATCH + " = :batch"
-                        + " AND d.product_name NOT ILIKE '%' || :drug || '%'"
+                        // coalesce: NOT (x OR NULL) is NULL, which would silently drop every
+                        // finding with no brand from the close matches.
+                        + " AND NOT coalesce(" + NAMES_MEDICINE + ", false)"
                         + " ORDER BY f.alert_month DESC LIMIT 20")
                 .param("batch", normalisedBatch)
                 .param("drug", excludedDrugText)
@@ -85,6 +98,7 @@ public class FindingRepository {
                 row.getString("batch_no"),
                 row.getString("alert_month"),
                 row.getString("product_name"),
+                row.getString("brand_name"),
                 row.getString("failure_reason"),
                 toList(row.getArray("failure_categories")),
                 spurious,

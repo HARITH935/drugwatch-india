@@ -203,6 +203,42 @@ def test_one_company_spelled_two_ways_across_the_sources_becomes_one(spark):
     assert len(canonical) == 1
 
 
+def test_the_portals_own_brand_reaches_silver(spark):
+    # Telenova / CT26006 (Oct 2026): the portal sent the brand in its own field and silver threw
+    # it away, so searching the name on the strip found nothing.
+    portal = portal_row(
+        spark, generic_name="Telmisartan Tablets IP 40 mg", brand_name="Telenova Tablets"
+    )
+
+    rows = {r["source_dataset"]: r for r in build_silver(pdf_row(spark), portal).collect()}
+
+    assert rows["nsq"]["brand_name"] == "Telenova Tablets"
+    assert rows["central-nsq"]["brand_name"] == "TELSAT 40"  # PDF rows: the split, as before
+
+
+@pytest.mark.parametrize("placeholder", ["NA", "Nil", " nil ", "NIL", "", None])
+def test_a_placeholder_brand_falls_back_to_the_split_one(spark, placeholder):
+    # The portal writes "NA" when a row has no brand; the generic name may still print one.
+    portal = portal_row(spark, brand_name=placeholder)  # generic: "... (Pacimol)"
+
+    [row] = [
+        r for r in build_silver(pdf_row(spark), portal).collect() if r["source_dataset"] == "nsq"
+    ]
+
+    assert row["brand_name"] == "Pacimol"
+
+
+def test_the_portals_brand_wins_over_the_split_one(spark):
+    # CDSCO's own field is its answer; the split is our reading of a printed cell.
+    portal = portal_row(spark, brand_name="Pacimol 500")  # generic still prints "(Pacimol)"
+
+    [row] = [
+        r for r in build_silver(pdf_row(spark), portal).collect() if r["source_dataset"] == "nsq"
+    ]
+
+    assert row["brand_name"] == "Pacimol 500"
+
+
 def test_silver_keeps_every_column_it_promises(spark):
     silver = build_silver(pdf_row(spark), portal_row(spark))
 

@@ -14,7 +14,15 @@ export function FindingCard({ finding }: { finding: Finding }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         {/* whitespace-pre-line: CDSCO sometimes prints a name across several lines, and that
             line-wrapping is part of what was actually printed, not an artefact to collapse. */}
-        <p className="whitespace-pre-line font-semibold">{finding.productName}</p>
+        <div>
+          <p className="whitespace-pre-line font-semibold">{finding.productName}</p>
+          {/* The portal often prints only the generic name as the product, with the brand on the
+              strip in a field of its own. Without this line, someone who searched the brand
+              would see a different name and not know why it matched. */}
+          {finding.brandName && (
+            <p className="text-sm text-muted-foreground">Brand: {finding.brandName}</p>
+          )}
+        </div>
         {finding.spurious && <Badge variant="flagged">Reported as spurious (counterfeit)</Badge>}
       </div>
 
