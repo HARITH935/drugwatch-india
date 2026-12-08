@@ -4470,6 +4470,15 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
       frontend; today's two dashboard fixes -> nothing (they went live through
       `provision_render.sh`, yet each one had restarted all four).
 
+- [x] **L. The flaky watchlist e2e test: two logins got the same token** (2026-12-08)
+    - The e2e fake backend (`frontend/e2e/stub-backend.mjs`) built each access token from the
+      email and the current second only. The desktop and mobile runs log in as the same test
+      reader in parallel, so two logins in the same second got the **identical** token, shared
+      one watchlist, and the second login emptied the first one's list mid-test.
+    - **Fix:** every token now carries a unique `jti` (a random id, as real JWT ids are).
+    - **Proven:** the watchlist spec 80 times (8 repeats x 5 tests x desktop + mobile, 4 workers,
+      no retries): old fake backend 4 and 6 failures in two runs, fixed 0 of 80. The full e2e
+      suite still passes (138; the 24 live-site tests skip locally as always).
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
 
@@ -4841,3 +4850,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-08 | Live dashboards showed every chart twice: chart slots now carry the chart's uuid, export refuses a doubled layout, and provisioning overwrites existing charts (import-dashboards never did). Dashboard texts state no counts that go stale | `dashboards.py`, `export_assets.py`, `overwrite_charts.py`, `provision_render.sh` |
 | 2026-12-08 | Axis titles were drawn on the axis numbers: every chart with an axis title now gets 30/50 px gaps by default (`ensure_chart`); two titles shortened or corrected | `dashboards.py`, `build_states_dashboard.py`, `build_spurious_dashboard.py` |
 | 2026-12-08 | CI deploys only the services whose build inputs changed since the last green push (all four when unsure); was all four on every push | `.github/scripts/changed_services.sh`, `.github/workflows/lint.yml`, ADR 0021 amendment |
+| 2026-12-08 | Flaky watchlist e2e: the fake backend gave two same-second logins the same token, so they shared a watchlist; every stub token now has a unique `jti` | `frontend/e2e/stub-backend.mjs` |

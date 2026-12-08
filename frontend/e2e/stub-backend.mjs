@@ -2,6 +2,7 @@
 // Serves invented fixtures (ADR 0003: no real CDSCO rows in git) in the shape Spring really sends.
 // Two guards keep it honest: tsc checks each fixture against its TypeScript type, and
 // src/lib/backend.contract.test.ts compares the fixtures' fields with the LIVE backend when one runs.
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 
@@ -98,7 +99,12 @@ function mintAccessToken(email, lifetimeSeconds) {
   const exp = Math.floor(Date.now() / 1000) + lifetimeSeconds;
   // AccessTokens.issue(): "ROLE_USER", plus "verified" once the email is confirmed.
   const scope = ACCOUNTS[email].verified ? "ROLE_USER verified" : "ROLE_USER";
-  return `${part({ alg: "none" })}.${part({ sub: email, exp, scope })}.stub-signature`;
+  // jti makes every token unique. Without it, two logins as the same account in the same second
+  // (the desktop and mobile runs do exactly that) got the SAME token, so they shared one watchlist
+  // and the second login emptied the first one's mid-test - the "watching the same term twice"
+  // flake. Real JWTs differ in their signature and issue time; this stub has neither.
+  const claims = { sub: email, exp, scope, jti: randomUUID() };
+  return `${part({ alg: "none" })}.${part(claims)}.stub-signature`;
 }
 
 /** The access-token payload a request presented, or null. */
