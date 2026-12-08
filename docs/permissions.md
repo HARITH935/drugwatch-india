@@ -1,7 +1,9 @@
 # Permissions
 
 Republishing permissions required by source owners' copyright policies (ADR 0003, `docs/data-sources.md` §4).
-**CDSCO and Jan Aushadhi data must not appear on the live site until permission is recorded here.**
+**Since ADR 0022, CDSCO and Jan Aushadhi data is shown on the live site only to signed-in users with a
+confirmed email, and these requests are still open.** A login wall is not a licence: anyone can sign up, so
+sending these emails is still the way to settle the question (ADR 0022, Consequences).
 
 ## Tracker
 
@@ -22,9 +24,9 @@ When a reply arrives, save it (PDF or `.eml`) outside the repo, note the date an
 
 > Dear Sir/Madam,
 >
-> I am [Your name], [student / developer at …]. I am building **DrugWatch India**, a free, non-commercial
+> I am [Your name], [student / developer at …]. I have built **DrugWatch India**, a free, non-commercial
 > website that helps the public check whether a specific medicine batch appears in CDSCO's published
-> Not of Standard Quality (NSQ) and spurious drug alerts.
+> Not of Standard Quality (NSQ) and spurious drug alerts. It is live at https://drugwatch-india.vercel.app.
 >
 > As your website's copyright policy requires permission before reproduction, I request permission to:
 >
@@ -34,13 +36,17 @@ When a reply arrives, save it (PDF or `.eml`) outside the repo, note the date an
 > 2. **Link to the original alert pages and documents** on your websites, opening them in a new window
 >    and never inside a frame.
 >
-> Every record on the site would show its batch number, the alert month, a link to the CDSCO source and
-> the credit *"Source: Central Drugs Standard Control Organization (CDSCO)"*. Every page would carry the note
-> *"Not medical advice. Data from CDSCO public alerts."* The site would state that each finding applies only to
-> the specific batch tested, not to the product or manufacturer as a whole, and would use neutral wording.
+> Every record on the site shows its batch number, the alert month, a link to the CDSCO source and the
+> credit *"Source: Central Drugs Standard Control Organization (CDSCO)"*. Every page carries the note
+> *"Not medical advice. Data from CDSCO public alerts."* The site states that each finding applies only to
+> the specific batch tested, not to the product or manufacturer as a whole, and uses neutral wording.
 >
-> The data would be collected from your public pages about once a month, at a low request rate. If you prefer
-> another way to obtain it, such as a bulk download, I would be glad to use that instead.
+> While this request is pending, the alert data is shown only to visitors who sign in with a confirmed email
+> address. If you would prefer that I take it down until you have decided, please tell me and I will do so.
+>
+> The data is collected from your public pages once a month, at a low request rate (at least three seconds
+> between requests). If you prefer another way to obtain it, such as a bulk download, I would be glad to use
+> that instead.
 >
 > The project's source code is public at https://github.com/HARITH935/drugwatch-india. I would be happy to
 > make any changes you require.
@@ -60,11 +66,13 @@ When a reply arrives, save it (PDF or `.eml`) outside the repo, note the date an
 
 > Dear Sir/Madam,
 >
-> I am [Your name], [student / developer at …]. I am building **DrugWatch India**, a free, non-commercial
-> website that helps the public understand medicine quality and prices in India.
+> I am [Your name], [student / developer at …]. I have built **DrugWatch India**, a free, non-commercial
+> website that helps the public understand medicine quality and prices in India. It is live at
+> https://drugwatch-india.vercel.app.
 >
-> One of its features shows, for a given medicine, the **Jan Aushadhi MRP** next to the government ceiling
-> price, so that people can see the savings available at Pradhan Mantri Bhartiya Janaushadhi Kendras.
+> One of its features shows, for a medicine named in CDSCO's drug alerts, the **Jan Aushadhi medicines with
+> the same active ingredients and strength, with their MRP**, so that people can see what is available at
+> Pradhan Mantri Bhartiya Janaushadhi Kendras.
 >
 > As your website's copyright and hyperlinking policies require prior permission, I request permission to:
 >
@@ -72,11 +80,15 @@ When a reply arrives, save it (PDF or `.eml`) outside the repo, note the date an
 >    unit size, MRP and group), accurately and without alteration.
 > 2. **Link to janaushadhi.gov.in** pages, opening them in a new window and never inside a frame.
 >
-> Every price shown would carry the credit *"Source: Pradhan Mantri Bhartiya Janaushadhi Pariyojana (PMBI)"*,
-> the date it was collected and a link to your website, with a note that prices are for information only.
+> Every price shown carries the credit *"Source: Pradhan Mantri Bhartiya Janaushadhi Pariyojana (PMBI)"*,
+> the date it was collected and a link to your website, with a note that prices are for information only
+> and that a doctor or pharmacist should be asked before changing any medicine.
 >
-> The list would be collected from your public website about once a month, at a low request rate. If you
-> prefer another way to obtain it, such as a downloadable file, I would be glad to use that instead.
+> While this request is pending, the prices are shown only to visitors who sign in with a confirmed email
+> address. If you would prefer that I take them down until you have decided, please tell me and I will do so.
+>
+> The list is collected from your public website once a month, at a low request rate. If you prefer another
+> way to obtain it, such as a downloadable file, I would be glad to use that instead.
 >
 > The project's source code is public at https://github.com/HARITH935/drugwatch-india. I would be happy to
 > make any changes you require.
