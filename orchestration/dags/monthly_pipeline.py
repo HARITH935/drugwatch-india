@@ -2,7 +2,7 @@
 
 One run does what Phases 1-4 built, in order:
 
-    download the portal's NSQ and spurious tabs + any new alert PDFs
+    download the portal's NSQ and spurious tabs + any new alert PDFs + the Jan Aushadhi list
         -> verify raw/ against its recorded hashes
         -> extract PDF rows and portal rows into bronze
         -> clean bronze into silver with PySpark
@@ -101,6 +101,16 @@ with DAG(
         execution_timeout=timedelta(hours=2),
     )
 
+    # The Jan Aushadhi price list (ADR 0023). PMBI's list isn't monthly, so this stores one
+    # snapshot per month and a second run in the same month makes no request at all. Upstream of
+    # processing like the CDSCO downloads: if PMBI is down, the run fails and emails, the same as
+    # when CDSCO is down - consistent, and a re-run picks up both.
+    download_jan_aushadhi = uv_task(
+        task_id="download_jan_aushadhi",
+        project="ingestion",
+        module="drugwatch_ingestion.sources.jan_aushadhi",
+    )
+
     # --- 2-6. verify, extract, clean, validate, load, build gold ---------------------------
     # The same seven tasks the backfill DAG runs, built by one shared function so the two can
     # never drift apart (drugwatch_orchestration.pipeline).
@@ -138,7 +148,7 @@ with DAG(
     )
 
     # --- the shape of the run ----------------------------------------------------------------
-    [download_nsq, download_spurious, download_pdfs] >> processing_starts
+    [download_nsq, download_spurious, download_pdfs, download_jan_aushadhi] >> processing_starts
     processing_starts >> backup_raw
     # dbt_build is inside the shared chain (pipeline.py), so it is looked up by id rather than
     # returned: the backfill DAG uses the same chain and deliberately does NOT publish - a

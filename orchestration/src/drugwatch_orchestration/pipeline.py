@@ -94,7 +94,7 @@ def check_month_range(params: dict) -> list[str]:
 
 
 def processing_chain() -> tuple[BaseOperator, BaseOperator]:
-    """The seven tasks that turn raw/ into gold, wired up. Returns (first, last).
+    """The tasks that turn raw/ into gold, wired up. Returns (first, last).
 
     Must be called inside a `with DAG(...)` block; the operators attach themselves to it.
     """
@@ -118,6 +118,13 @@ def processing_chain() -> tuple[BaseOperator, BaseOperator]:
         task_id="extract_portal_bronze",
         project="extraction",
         module="drugwatch_extraction.portal_bronze",
+        arguments="--all",
+    )
+    # The Jan Aushadhi price list (ADR 0023): its own prefix, so it runs beside the other two.
+    extract_jan_aushadhi = uv_task(
+        task_id="extract_jan_aushadhi_bronze",
+        project="extraction",
+        module="drugwatch_extraction.jan_aushadhi_bronze",
         arguments="--all",
     )
 
@@ -150,6 +157,24 @@ def processing_chain() -> tuple[BaseOperator, BaseOperator]:
         project="warehouse",
         module="drugwatch_warehouse.load_silver",
     )
+    # The price list's own silver -> check -> load (ADR 0023). After build_silver, not beside it:
+    # two JVMs at once would need ~5 GB, and this one takes under a minute.
+    build_jan_aushadhi_silver = uv_task(
+        task_id="build_jan_aushadhi_silver",
+        project="spark",
+        module="drugwatch_spark.jan_aushadhi_silver",
+    )
+    validate_jan_aushadhi = uv_task(
+        task_id="validate_jan_aushadhi_silver",
+        project="quality",
+        module="drugwatch_quality.jan_aushadhi_suite",
+        retries=1,
+    )
+    load_jan_aushadhi = uv_task(
+        task_id="load_jan_aushadhi_to_postgres",
+        project="warehouse",
+        module="drugwatch_warehouse.load_jan_aushadhi",
+    )
     build_gold = dbt_task(task_id="dbt_build", command="build")
 
     # The run log (step 5). `trigger_rule="all_done"` is the whole point: it runs whatever
@@ -167,4 +192,7 @@ def processing_chain() -> tuple[BaseOperator, BaseOperator]:
 
     verify_raw >> [extract_pdfs, extract_portal] >> build_silver
     build_silver >> validate_silver >> load_silver >> build_gold >> summarise
+    verify_raw >> extract_jan_aushadhi >> build_jan_aushadhi_silver
+    build_silver >> build_jan_aushadhi_silver  # one JVM at a time
+    build_jan_aushadhi_silver >> validate_jan_aushadhi >> load_jan_aushadhi >> build_gold
     return verify_raw, summarise
