@@ -57,8 +57,14 @@ class AppSchemaTest {
     }
 
     /** The tables {@code db/gold-fixture.sql} creates: the only ones allowed outside {@code app}. */
-    private static final List<String> GOLD_FIXTURE_TABLES =
-            List.of("gold.dim_drug", "gold.dim_manufacturer", "gold.fact_nsq_sample", "gold.mart_ml_features");
+    // Every table db/gold-fixture.sql creates. A new fixture table must be added here too.
+    private static final List<String> GOLD_FIXTURE_TABLES = List.of(
+            "gold.dim_drug",
+            "gold.dim_manufacturer",
+            "gold.fact_nsq_sample",
+            "gold.mart_ml_features",
+            "gold.fact_price",
+            "gold.mart_price_compare");
 
     @Test
     void nothing_was_created_outside_the_app_schema() {
