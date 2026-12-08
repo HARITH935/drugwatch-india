@@ -74,7 +74,11 @@ test.describe("the deployed site, to a stranger", () => {
   test("the API refuses a stranger the data, but still lets them sign up", async () => {
     test.skip(!API_URL, "set E2E_API_URL");
     // The website was never the only address: until ADR 0022 the API answered this to anyone.
-    for (const path of ["/api/v1/alerts/latest", "/api/v1/drugs/search?q=telmisartan"]) {
+    for (const path of [
+      "/api/v1/alerts/latest",
+      "/api/v1/drugs/search?q=telmisartan",
+      "/api/v1/prices/compare?salt=telmisartan", // Jan Aushadhi data: the same rule (ADR 0023)
+    ]) {
       expect((await asStranger(`${API_URL}${path}`)).status, path).toBe(401);
     }
     const guest = await asStranger(`${API_URL}/api/v1/dashboards/states/guest-token`, {
@@ -136,6 +140,21 @@ test.describe("the deployed site, to a confirmed reader", () => {
 
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByText(DISCLAIMER)).toBeVisible();
+    // ADR 0023: every drug page has the Jan Aushadhi section, match or not, with its caveat.
+    const prices = page.getByRole("region", {
+      name: "Jan Aushadhi medicines with the same ingredients and strength",
+    });
+    await expect(prices.getByText(/ask a doctor or pharmacist/)).toBeVisible();
+  });
+
+  test("the name search lists real Jan Aushadhi prices", async ({ page }) => {
+    await page.goto("/search?q=telmisartan");
+
+    await expect(
+      page.getByRole("heading", { name: /^Jan Aushadhi medicines \(\d+\)$/ }),
+    ).toBeVisible();
+    await expect(page.getByText(/₹\d/).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /PMBI/ }).first()).toBeVisible();
   });
 
   test("tells an honest story for a batch that is not in the archive", async ({ page }) => {
