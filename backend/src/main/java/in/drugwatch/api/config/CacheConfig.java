@@ -4,6 +4,7 @@ import in.drugwatch.api.alerts.domain.AlertService;
 import in.drugwatch.api.batches.domain.BatchSearchResult;
 import in.drugwatch.api.drugs.domain.DrugService;
 import in.drugwatch.api.manufacturers.domain.ManufacturerService;
+import in.drugwatch.api.prices.domain.PriceService;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -45,6 +46,8 @@ public class CacheConfig {
     public static final String MANUFACTURER_SEARCHES = "manufacturerSearches";
     public static final String LATEST_ALERTS = "latestAlerts";
     public static final String BATCH_SEARCHES = "batchSearches";
+    public static final String DRUG_PRICES = "drugPrices";
+    public static final String PRICE_SEARCHES = "priceSearches";
 
     /** How long each cache keeps an entry, and what it is allowed to hold. */
     private static final Map<String, Duration> LIFETIMES = Map.of(
@@ -57,6 +60,9 @@ public class CacheConfig {
             DRUG_SEARCHES, Duration.ofMinutes(30),
             BATCH_SEARCHES, Duration.ofMinutes(30),
             MANUFACTURER_SEARCHES, Duration.ofMinutes(30),
+            // Jan Aushadhi prices change once a month at most (ADR 0023): as long as a drug page.
+            DRUG_PRICES, Duration.ofHours(6),
+            PRICE_SEARCHES, Duration.ofMinutes(30),
             // One key for everybody, and the cheapest thing here to be wrong about.
             LATEST_ALERTS, Duration.ofHours(1));
 
@@ -73,6 +79,8 @@ public class CacheConfig {
                 cacheFor(ManufacturerService.ManufacturerSearchResult.class, LIFETIMES.get(MANUFACTURER_SEARCHES)));
         caches.put(LATEST_ALERTS, cacheFor(AlertService.LatestAlerts.class, LIFETIMES.get(LATEST_ALERTS)));
         caches.put(BATCH_SEARCHES, cacheFor(BatchSearchResult.class, LIFETIMES.get(BATCH_SEARCHES)));
+        caches.put(DRUG_PRICES, cacheFor(PriceService.DrugPrices.class, LIFETIMES.get(DRUG_PRICES)));
+        caches.put(PRICE_SEARCHES, cacheFor(PriceService.PriceSearchResult.class, LIFETIMES.get(PRICE_SEARCHES)));
 
         return RedisCacheManager.builder(connections)
                 // No default configuration: a cache name that is not declared above is a mistake,

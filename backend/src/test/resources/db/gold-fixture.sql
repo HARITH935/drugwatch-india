@@ -23,6 +23,8 @@ DROP TABLE IF EXISTS gold.fact_nsq_sample CASCADE;
 DROP TABLE IF EXISTS gold.dim_drug CASCADE;
 DROP TABLE IF EXISTS gold.dim_manufacturer CASCADE;
 DROP TABLE IF EXISTS gold.mart_ml_features CASCADE;
+DROP TABLE IF EXISTS gold.fact_price CASCADE;
+DROP TABLE IF EXISTS gold.mart_price_compare CASCADE;
 
 CREATE TABLE gold.dim_drug (
     drug_id      text PRIMARY KEY,
@@ -150,3 +152,44 @@ VALUES ('m1', '2024-06', 2, 3, 1, 0.5),
 INSERT INTO gold.mart_ml_features (manufacturer_id, as_of_month, reports_12m, reports_24m, months_since_last_report, assay_share_12m)
 VALUES ('m2', '2025-06', 1, 1, 0, NULL);
 
+-- Jan Aushadhi prices (ADR 0023). Two snapshots, so a test can prove only the newest is served;
+-- d1 has two exact matches (two pack sizes), d4 has none.
+CREATE TABLE gold.fact_price (
+    price_id          text PRIMARY KEY,
+    price_source      text,
+    jan_aushadhi_code text,
+    product_name      text,
+    group_name        text,
+    dosage_form       text,
+    strengths         text[],
+    ingredient_words  text[],
+    pack_size         text,
+    price             numeric(10,2),
+    snapshot_month    text,
+    effective_date_id int,
+    is_latest         boolean,
+    source_key        text,
+    source_url        text
+);
+
+INSERT INTO gold.fact_price (price_id, price_source, jan_aushadhi_code, product_name, group_name, pack_size, price, snapshot_month, is_latest) VALUES
+    ('p1', 'Jan Aushadhi', '101', 'Zyntophil Tablets IP 40 mg', 'Cardiovascular', '10''s', 12.50, '2026-12', true),
+    ('p2', 'Jan Aushadhi', '102', 'Zyntophil Tablets IP 40mg',  'Cardiovascular', '30''s', 33.00, '2026-12', true),
+    ('p0', 'Jan Aushadhi', '101', 'Zyntophil Tablets IP 40 mg', 'Cardiovascular', '10''s', 14.00, '2026-11', false);
+
+CREATE TABLE gold.mart_price_compare (
+    drug_id            text,
+    product_name       text,
+    price_id           text,
+    jan_aushadhi_code  text,
+    jan_aushadhi_name  text,
+    jan_aushadhi_group text,
+    pack_size          text,
+    price              numeric(10,2),
+    snapshot_month     text,
+    source_url         text
+);
+
+INSERT INTO gold.mart_price_compare (drug_id, product_name, price_id, jan_aushadhi_code, jan_aushadhi_name, jan_aushadhi_group, pack_size, price, snapshot_month) VALUES
+    ('d1', 'Zyntophil Tablets IP 40 mg', 'p2', '102', 'Zyntophil Tablets IP 40mg',  'Cardiovascular', '30''s', 33.00, '2026-12'),
+    ('d1', 'Zyntophil Tablets IP 40 mg', 'p1', '101', 'Zyntophil Tablets IP 40 mg', 'Cardiovascular', '10''s', 12.50, '2026-12');

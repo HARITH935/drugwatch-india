@@ -45,6 +45,9 @@ public class SecurityConfig {
                         .hasAuthority("SCOPE_" + AccessTokens.VERIFIED_SCOPE)
                         .requestMatchers(HttpMethod.GET, "/api/v1/manufacturers/**", "/api/v1/alerts/**")
                         .hasAuthority("SCOPE_" + AccessTokens.VERIFIED_SCOPE)
+                        // Jan Aushadhi prices (ADR 0023): PMBI's data, same rule as CDSCO's.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/prices/**")
+                        .hasAuthority("SCOPE_" + AccessTokens.VERIFIED_SCOPE)
                         .requestMatchers("/api/v1/dashboards", "/api/v1/dashboards/**")
                         .hasAuthority("SCOPE_" + AccessTokens.VERIFIED_SCOPE)
                         // Registering, logging in, refreshing and verifying an email all happen

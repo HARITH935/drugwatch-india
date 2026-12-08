@@ -77,7 +77,26 @@ class GoldContractTest {
                         "name_variants",
                         "state_name",
                         "first_alert_month",
-                        "last_alert_month"));
+                        "last_alert_month"),
+                // Jan Aushadhi prices (ADR 0023)
+                "fact_price",
+                List.of(
+                        "jan_aushadhi_code",
+                        "product_name",
+                        "group_name",
+                        "pack_size",
+                        "price",
+                        "snapshot_month",
+                        "is_latest"),
+                "mart_price_compare",
+                List.of(
+                        "drug_id",
+                        "jan_aushadhi_code",
+                        "jan_aushadhi_name",
+                        "jan_aushadhi_group",
+                        "pack_size",
+                        "price",
+                        "snapshot_month"));
 
         try (Connection connection = warehouse()) {
             for (var table : required.entrySet()) {

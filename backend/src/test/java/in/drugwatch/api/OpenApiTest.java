@@ -47,7 +47,9 @@ class OpenApiTest {
             "/api/v1/watchlist",
             "/api/v1/watchlist/{id}",
             "/api/v1/dashboards",
-            "/api/v1/dashboards/{key}/guest-token");
+            "/api/v1/dashboards/{key}/guest-token",
+            "/api/v1/prices/compare",
+            "/api/v1/prices/drugs/{id}");
 
     @Autowired
     RestTestClient client;
