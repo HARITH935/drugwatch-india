@@ -66,6 +66,9 @@ final as (
         brand_name,
         dosage_form,
         strengths,
+        -- the name minus brand, strengths and printing style: the price comparison's match key
+        -- (ADR 0023). Constant per product name (0 exceptions in 7,449 rows, 2026-12-08).
+        ingredient_words,
 
         -- who made it - or, for a spurious report, the name printed on the fake pack. Keeping
         -- those two apart is an ethics requirement, not a nicety (CLAUDE.md Section 6):

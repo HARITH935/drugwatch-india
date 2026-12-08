@@ -42,3 +42,21 @@ models:
         description: "Standard categories for the failure reason (ADR 0009). A list: 22.6% of rows name more than one."
       - name: loaded_at
         description: "When `warehouse/`'s loader last refreshed this row."
+
+  - name: stg_jan_aushadhi_product
+    description: >
+      PMBI's Jan Aushadhi product list, one row per listed product per monthly snapshot
+      (ADR 0023). A rename of silver plus a real date for the snapshot month.
+    columns:
+      - name: jan_aushadhi_code
+        data_tests: [not_null]
+        description: "PMBI's own product code."
+      - name: product_name
+        data_tests: [not_null]
+        description: "The generic name as PMBI lists it."
+      - name: snapshot_month
+        data_tests: [not_null]
+        description: "'YYYY-MM' the list was collected in."
+      - name: source_key
+        data_tests: [not_null]
+        description: "The raw/ object this row came from (provenance)."

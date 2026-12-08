@@ -65,6 +65,9 @@ final as (
         case when count(distinct brand_name) = 1 then min(brand_name) end as brand_name,
         dosage_form,
         strengths,
+        -- What mart_price_compare matches on (ADR 0023): the name's words once brand, strengths
+        -- and printing style are removed. Constant per product name, like the columns above.
+        ingredient_words,
 
         -- coalesce, not a null: "the vocabulary matched nothing" is an empty set of classes, and
         -- a null here would make every consumer handle a third case that does not exist.
@@ -75,7 +78,8 @@ final as (
     -- grouping by all of them is free (they are constant per product_name, proven above) and
     -- says so in the code. No count of findings here, for the same reason as dim_manufacturer:
     -- a dimension describes a thing, the marts do the counting.
-    group by product_name, generic_name, dosage_form, strengths, classes.drug_classes
+    group by product_name, generic_name, dosage_form, strengths, ingredient_words,
+        classes.drug_classes
 
 )
 

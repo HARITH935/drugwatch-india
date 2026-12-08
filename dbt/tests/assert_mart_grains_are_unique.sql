@@ -43,6 +43,13 @@ with offenders as (
     from {{ ref('mart_drug_class_failures') }}
     group by 1, 2 having count(*) > 1
 
+    union all
+
+    -- one row per (CDSCO product, Jan Aushadhi product): a duplicate would list a price twice
+    select 'mart_price_compare', drug_id || ' / ' || price_id, count(*)
+    from {{ ref('mart_price_compare') }}
+    group by 1, 2 having count(*) > 1
+
 )
 
 select * from offenders

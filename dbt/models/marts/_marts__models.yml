@@ -381,3 +381,57 @@ models:
       - name: findings_in_month
         description: "Distinct findings in this month across all classes."
 
+  - name: fact_price
+    description: >
+      One row per published Jan Aushadhi price: a product's MRP in one monthly snapshot
+      (ADR 0023). Jan Aushadhi only - NPPA and branded prices have no bulk public source.
+      No drug_id: a Jan Aushadhi product is not a CDSCO product name; mart_price_compare holds
+      the matches. Products listed at 0.0 (no published price) have no row.
+    columns:
+      - name: price_id
+        data_tests: [unique, not_null]
+        description: "md5 of source, snapshot month and PMBI's product code."
+      - name: jan_aushadhi_code
+        data_tests: [not_null]
+        description: "PMBI's own product code, as its website shows it."
+      - name: price
+        data_tests: [not_null]
+        description: "MRP in rupees for one pack of `pack_size`. Never 0 (0.0 means unpublished)."
+      - name: effective_date_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_date')"
+                field: "date_id"
+        description: "FK to dim_date: the first day of the snapshot month."
+      - name: is_latest
+        data_tests: [not_null]
+        description: "True for the newest snapshot - the prices the website shows."
+
+  - name: mart_price_compare
+    description: >
+      For each CDSCO product name, the Jan Aushadhi products that are exactly the same medicine:
+      the same ingredient words in the same order, the same dosage form and the same strengths in
+      the same order, from the newest snapshot, with a published price (ADR 0023). No row does
+      NOT mean no generic exists. Grain: (drug_id, price_id).
+    columns:
+      - name: drug_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('dim_drug')"
+                field: "drug_id"
+        description: "FK to dim_drug: the CDSCO product name."
+      - name: price_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: "ref('fact_price')"
+                field: "price_id"
+        description: "FK to fact_price: the Jan Aushadhi product and its current MRP."
+      - name: price
+        data_tests: [not_null]
+        description: "MRP in rupees for one pack of `pack_size`."

@@ -18,3 +18,13 @@ sources:
           # Checked by `dbt source freshness`, not by `dbt build`.
           warn_after: { count: 45, period: day }
           error_after: { count: 75, period: day }
+      - name: silver_jan_aushadhi
+        description: >
+          PMBI's Jan Aushadhi product list with MRPs (ADR 0023), one row per product per monthly
+          snapshot, loaded by `warehouse/`'s load_jan_aushadhi. `mrp` is NULL where PMBI lists
+          0.0 (no published price).
+        loaded_at_field: loaded_at
+        freshness:
+          # A snapshot is taken every month with the CDSCO run, so the same limits apply.
+          warn_after: { count: 45, period: day }
+          error_after: { count: 75, period: day }
