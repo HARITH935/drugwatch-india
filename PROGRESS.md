@@ -4569,6 +4569,12 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
       replaces `login-wall.spec.ts`; the stub rejects an expired token on data paths like Spring).
     - Known risk, not changed: the rate limit keys on the address the API sees, which on Render
       may be one proxy for everyone - busy traffic could share one 60/min limit.
+    - **Verified live** (`production.spec.ts`, 12/12, no login): a stranger sees the latest
+      alerts, searches, opens a real drug page with Jan Aushadhi prices, checks Telenova /
+      CT26006 ("Reported in a CDSCO alert", October 2026), and gets a dashboard token; the API
+      answers a stranger 200 on alerts/drugs/prices and 401 on the watchlist; Superset's own API
+      still 401. First run had 2 transient failures (Superset asleep -> 503; one login during the
+      API restart); both passed once warm. CI deployed only `api frontend`.
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
