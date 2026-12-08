@@ -3,7 +3,6 @@ package in.drugwatch.api.batches.api;
 import in.drugwatch.api.batches.domain.BatchSearchResult;
 import in.drugwatch.api.batches.domain.BatchSearchService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -13,9 +12,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The batch checker: plan §10's {@code GET /api/v1/batches/search}. Needs a confirmed email (ADR 0022). */
+/** The batch checker: plan §10's {@code GET /api/v1/batches/search}. Open to anyone (ADR 0024). */
 @RestController
-@SecurityRequirement(name = "bearer-token")
 @Tag(name = "Batch checker", description = "Is this specific batch in a CDSCO alert?")
 @RequestMapping("/api/v1/batches")
 @Validated

@@ -66,17 +66,16 @@ class AuthHttpTest {
     // ------------------------------------------------------------------ the public surface
 
     @Test
-    void the_data_needs_an_account_with_a_confirmed_email() {
-        // ADR 0022 reversed the original "public data needs no account": a stranger is refused,
-        // and so is an account whose email nobody has confirmed - anyone can register with an
-        // invented address, so that token proves nothing about who is reading.
-        client.get().uri("/api/v1/alerts/latest").exchange().expectStatus().isUnauthorized();
-        // The company search names companies, so it sits behind the same wall (2026-12-07).
+    void the_data_is_open_to_anyone_and_the_watchlist_is_not() {
+        // ADR 0024 reopened the data (ADR 0022 had required a confirmed email): a stranger, an
+        // unconfirmed account and a confirmed one all read it. A watchlist is personal, so it
+        // still needs an account.
+        client.get().uri("/api/v1/alerts/latest").exchange().expectStatus().isOk();
         client.get()
                 .uri("/api/v1/manufacturers/search?q=Marvex")
                 .exchange()
                 .expectStatus()
-                .isUnauthorized();
+                .isOk();
 
         register("reader@example.com", "a-long-enough-password");
         String unconfirmed = loginAndGetAccessToken("reader@example.com", "a-long-enough-password");
@@ -85,17 +84,9 @@ class AuthHttpTest {
                 .header("Authorization", "Bearer " + unconfirmed)
                 .exchange()
                 .expectStatus()
-                .isForbidden();
-
-        // Confirming takes effect at the next login (the flag is inside the 15-minute token).
-        jdbc.update("UPDATE app.users SET email_verified = true WHERE email = ?", "reader@example.com");
-        String confirmed = loginAndGetAccessToken("reader@example.com", "a-long-enough-password");
-        client.get()
-                .uri("/api/v1/alerts/latest")
-                .header("Authorization", "Bearer " + confirmed)
-                .exchange()
-                .expectStatus()
                 .isOk();
+
+        client.get().uri("/api/v1/watchlist").exchange().expectStatus().isUnauthorized();
     }
 
     @Test

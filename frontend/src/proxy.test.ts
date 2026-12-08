@@ -6,7 +6,7 @@ import { type AuthTokens, BackendError } from "@/lib/backend";
 import { config, gate } from "./proxy";
 
 /**
- * The gate in front of every page (ADR 0022).
+ * The gate in front of every page (ADR 0022; the data opened to anyone by ADR 0024).
  *
  * Worth pinning rather than eyeballing: both ways it can fail are silent. Letting everyone in
  * looks exactly like a working site; locking a confirmed reader out looks exactly like a broken
@@ -62,28 +62,20 @@ function request(path: string, cookies: Record<string, string> = {}) {
 const passedThrough = (response: Response) => response.headers.get("x-middleware-next") === "1";
 
 describe("a stranger", () => {
-  it("is sent to log in, and back to the exact page afterwards", async () => {
-    const response = await gate(
-      request("/batches/search?drug=Zyntophil&batch=TB-1201"),
-      backend().renew,
-    );
-
-    expect(response.status).toBe(307);
-    const location = new URL(response.headers.get("location")!);
-    expect(location.pathname).toBe("/login");
-    expect(location.searchParams.get("next")).toBe("/batches/search?drug=Zyntophil&batch=TB-1201");
-  });
-
-  it("is stopped on every data page, not just one", async () => {
-    for (const path of ["/search", "/drugs/d1", "/manufacturers/m1", "/dashboards", "/watchlist"]) {
-      const response = await gate(request(path), backend().renew);
-      expect(response.status, path).toBe(307);
+  it("may read the data with no account (ADR 0024)", async () => {
+    const stub = backend();
+    for (const path of [
+      "/search?q=telmisartan",
+      "/batches/search?drug=Zyntophil&batch=TB-1201",
+      "/drugs/d1",
+      "/manufacturers/m1",
+      "/dashboards",
+      "/api/dashboards/states/guest-token",
+      "/api/manufacturers/m1/risk",
+    ]) {
+      expect(passedThrough(await gate(request(path), stub.renew)), path).toBe(true);
     }
-  });
-
-  it("gets a status, not a login page, from a route the page's JavaScript calls", async () => {
-    const response = await gate(request("/api/dashboards/states/guest-token"), backend().renew);
-    expect(response.status).toBe(401);
+    expect(stub.calls).toEqual([]); // no session, so nothing to renew
   });
 
   it("may open the pages that explain the site and let them sign up", async () => {
@@ -91,7 +83,27 @@ describe("a stranger", () => {
     for (const path of ["/", "/about", "/login", "/register", "/register/check-email", "/verify"]) {
       expect(passedThrough(await gate(request(path), stub.renew)), path).toBe(true);
     }
-    expect(stub.calls).toEqual([]); // no session, so nothing to renew
+  });
+
+  it("is sent to log in for the watchlist, and back to it afterwards", async () => {
+    const response = await gate(request("/watchlist?error=duplicate"), backend().renew);
+
+    expect(response.status).toBe(307);
+    const location = new URL(response.headers.get("location")!);
+    expect(location.pathname).toBe("/login");
+    expect(location.searchParams.get("next")).toBe("/watchlist?error=duplicate");
+  });
+
+  it("is stopped on a page nobody has opened on purpose - the gate stays default-closed", async () => {
+    for (const path of ["/drugs/d1/notes", "/some-page-added-later"]) {
+      const response = await gate(request(path), backend().renew);
+      expect(response.status, path).toBe(307);
+    }
+  });
+
+  it("gets a status, not a login page, from an unopened route the page's JavaScript calls", async () => {
+    const response = await gate(request("/api/something-added-later"), backend().renew);
+    expect(response.status).toBe(401);
   });
 });
 
@@ -99,7 +111,7 @@ describe("a confirmed reader", () => {
   it("goes straight through, with no renewal while the token is fresh", async () => {
     const stub = backend();
     const response = await gate(
-      request("/drugs/d1", { access_token: token({ verified: true }), refresh_token: "r" }),
+      request("/watchlist", { access_token: token({ verified: true }), refresh_token: "r" }),
       stub.renew,
     );
 
@@ -110,7 +122,7 @@ describe("a confirmed reader", () => {
   it("is renewed when the 15-minute token has run out, and the page sees the new one", async () => {
     const stub = backend(tokens(true));
     const response = await gate(
-      request("/drugs/d1", {
+      request("/watchlist", {
         access_token: token({ verified: true, expiresInSeconds: -60 }),
         refresh_token: "old-refresh",
       }),
@@ -129,7 +141,7 @@ describe("a confirmed reader", () => {
 describe("an account whose email is not confirmed", () => {
   it("is sent to confirm it", async () => {
     const response = await gate(
-      request("/drugs/d1", { access_token: token({ verified: false }), refresh_token: "r" }),
+      request("/watchlist", { access_token: token({ verified: false }), refresh_token: "r" }),
       backend(tokens(false)).renew,
     );
 
@@ -140,7 +152,7 @@ describe("an account whose email is not confirmed", () => {
   it("gets in as soon as it has confirmed, without logging out and in", async () => {
     // The old token says "not verified"; the backend now says otherwise.
     const response = await gate(
-      request("/drugs/d1", { access_token: token({ verified: false }), refresh_token: "r" }),
+      request("/watchlist", { access_token: token({ verified: false }), refresh_token: "r" }),
       backend(tokens(true)).renew,
     );
 
@@ -151,7 +163,7 @@ describe("an account whose email is not confirmed", () => {
 describe("a session that has ended", () => {
   it("is forgotten when the backend says so", async () => {
     const response = await gate(
-      request("/drugs/d1", { refresh_token: "revoked" }),
+      request("/watchlist", { refresh_token: "revoked" }),
       backend(new BackendError(401, "session ended")).renew,
     );
 
@@ -162,7 +174,7 @@ describe("a session that has ended", () => {
 
   it("is kept when the backend is merely unreachable - asleep is not logged out", async () => {
     const response = await gate(
-      request("/drugs/d1", { refresh_token: "still-good" }),
+      request("/watchlist", { refresh_token: "still-good" }),
       backend(new BackendError(null, "backend unreachable")).renew,
     );
 
@@ -174,7 +186,7 @@ describe("the matcher", () => {
   it("skips the requests where a renewal could reuse one refresh token", () => {
     // Two renewals with one refresh token look like theft to AuthService.refresh, which then
     // logs the account out everywhere. Pinned because removing any of these breaks nothing
-    // visible until a real reader is logged out for no reason (e2e/login-wall.spec.ts catches
+    // visible until a real reader is logged out for no reason (e2e/access.spec.ts catches
     // the action case against the stub, which punishes reuse the same way).
     expect(config.matcher[0].missing).toEqual([
       { type: "header", key: "next-router-prefetch" },

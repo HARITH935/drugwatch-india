@@ -77,15 +77,9 @@ export async function getAccessTokenIfFresh(): Promise<string | null> {
   return access;
 }
 
-/** The token of a signed-in reader with a confirmed email (ADR 0022), or null. Never redirects. */
-export async function readerToken(): Promise<string | null> {
-  const token = await getAccessTokenIfFresh();
-  return token && isVerified(token) ? token : null;
-}
-
 /**
- * The token of a signed-in reader with a confirmed email, for a page that shows CDSCO data.
- * Anyone else is sent to log in, or to confirm their email.
+ * The token of a signed-in reader with a confirmed email, for the watchlist (the one page that
+ * needs an account since ADR 0024). Anyone else is sent to log in, or to confirm their email.
  *
  * proxy.ts already does this for every page, so normally this never redirects. It is here as the
  * second lock: Next.js's docs say not to rely on the proxy alone (a matcher change can silently

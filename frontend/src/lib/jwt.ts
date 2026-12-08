@@ -14,8 +14,8 @@ type AccessTokenPayload = {
 export const VERIFIED_SCOPE = "verified";
 
 /**
- * Whether the token says its owner's email is confirmed (ADR 0022). Used to decide which page to
- * show - the backend checks the signed claim itself on every data request.
+ * Whether the token says its owner's email is confirmed (ADR 0022). Used to decide whether the
+ * watchlist opens or the visitor is sent to confirm first.
  */
 export function isVerified(token: string): boolean {
   const scope = decodePayload(token)?.scope;

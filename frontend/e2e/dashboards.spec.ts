@@ -1,9 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { logIn } from "./session";
-
-// Every page here shows CDSCO data, which needs a confirmed reader (ADR 0022).
-test.beforeEach(async ({ page }) => logIn(page));
+// No login: the data is open to anyone (ADR 0024), so every test here runs as a stranger.
 
 // The actual Superset embed can't be exercised here - there's no real Superset in CI, and the
 // one on this Mac would reject the stub's fake guest token anyway. What's tested is everything

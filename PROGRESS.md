@@ -4552,6 +4552,24 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
       link; a stranger gets 401 from `/api/v1/prices/compare`. 13/13 pass (the dashboard-token
       check passed once Superset had woken; the first login hit the API mid-restart).
 
+- [x] **P. The data is open to anyone again** (2026-12-08; [ADR 0024](docs/adr/0024-data-open-to-anyone.md))
+    - Harith reports CDSCO and PMBI already gave permission to Harith's professor, and decided
+      the login wall comes down. No written copy is in the repo; the two requests sent today stay
+      open (`docs/permissions.md`). Assumed to cover both sources.
+    - **API:** the data `GET`s (batches, drugs, manufacturers + risk, alerts, prices) and the
+      dashboard list / guest tokens are `permitAll()`; the watchlist and anything unlisted still
+      need a token. OpenAPI no longer marks them as needing one.
+    - **Website:** data pages and the two browser-called routes are public in `access.ts` (exact
+      paths, one id-shaped pattern per page, so anything added under them stays closed); the
+      watchlist still needs a confirmed email. The home page shows the latest alerts to everyone.
+      Data calls send no token: Spring rejects an expired token even on an open endpoint.
+    - **Superset unchanged:** Public role empty; dashboards only as embeds.
+    - Tests: backend 239 (stranger 200 on data, 401 on watchlist; guest token reaches Superset
+      for a stranger), frontend unit 86, e2e 152 (data specs now run as strangers; `access.spec.ts`
+      replaces `login-wall.spec.ts`; the stub rejects an expired token on data paths like Spring).
+    - Known risk, not changed: the rate limit keys on the address the API sees, which on Render
+      may be one proxy for everyone - busy traffic could share one 60/min limit.
+
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
 
@@ -4927,3 +4945,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-08 | Risk score waits for a sleeping risk service: API adds `temporarilyUnavailable`; the page retries every 5 s for up to 3 min, then offers Try again | `RiskService.java`, `RiskScoreLive.tsx`, `app/api/manufacturers/[id]/risk/route.ts` |
 | 2026-12-08 | Category bar charts show every name: tilted 45° on the full-width kinds-of-medicine chart, upright on the half-width state charts; both taller | `build_drug_class_dashboard.py`, `build_states_dashboard.py` |
 | 2026-12-08 | Price comparison rebuilt as Jan Aushadhi only, exact matches only (same ingredient words in order, form, strengths); new prices API and drug-page section | ADR 0023, `ingredient_words.py`, `mart_price_compare.sql`, `prices/` |
+| 2026-12-08 | Data open to anyone again (website + API), on Harith's report that permission was given to Harith's professor (no written copy in the repo; requests stay open). Only the watchlist needs a confirmed email; Superset stays embed-only | ADR 0024, `SecurityConfig.java`, `frontend/src/lib/access.ts` |

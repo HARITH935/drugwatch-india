@@ -6,8 +6,9 @@ import { isExpired, isVerified } from "@/lib/jwt";
 import { ACCESS_COOKIE, REFRESH_COOKIE, clearSession, writeSession } from "@/lib/session-cookies";
 
 /**
- * The gate in front of every page (ADR 0022): CDSCO data only for a signed-in reader whose email
- * is confirmed. Replaces ADR 0021's shared password.
+ * The gate in front of every page. Since ADR 0024 the CDSCO and Jan Aushadhi data is open to
+ * anyone (access.ts lists those pages); everything else - today only the watchlist - is for a
+ * signed-in reader whose email is confirmed (ADR 0022's rule, now for the account pages alone).
  *
  * For each request it does two things:
  *
@@ -15,7 +16,7 @@ import { ACCESS_COOKIE, REFRESH_COOKIE, clearSession, writeSession } from "@/lib
  *    "verified" yet (the email may have been confirmed since it was issued - this is how a
  *    confirmation takes effect without logging out and in). A page render cannot set cookies in
  *    this Next.js version; this can, and it hands the new token to the render as well.
- * 2. **Decides**: a public page, or a confirmed reader, goes through. A signed-in reader whose
+ * 2. **Decides**: a public page (data included), or a confirmed reader, goes through. A signed-in reader whose
  *    email is not confirmed goes to /confirm-email. Anyone else goes to /login, which sends them
  *    back here afterwards.
  *
@@ -33,8 +34,8 @@ import { ACCESS_COOKIE, REFRESH_COOKIE, clearSession, writeSession } from "@/lib
  *   unconfirmed account was logged out between two pages. Next.js marks that fetch with the
  *   `x-action-redirect` header it forwards.
  *
- * None of this weakens the gate: each page checks again with session.ts's requireReader(), and
- * each action with getAccessToken().
+ * None of this weakens the gate: the watchlist page checks again with session.ts's
+ * requireReader(), and each action with getAccessToken().
  */
 export function proxy(request: NextRequest) {
   return gate(request, refreshSession);
@@ -81,7 +82,7 @@ export async function gate(
   } else if (pathname.startsWith("/api/")) {
     // Called by the page's own JavaScript, which needs a status, not an HTML login page.
     response = NextResponse.json(
-      { error: "Log in with a confirmed email address to see this." },
+      { error: "Log in with a confirmed email address to use this." },
       { status: signedIn ? 403 : 401 },
     );
   } else if (signedIn) {

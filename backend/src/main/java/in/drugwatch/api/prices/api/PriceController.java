@@ -2,7 +2,6 @@ package in.drugwatch.api.prices.api;
 
 import in.drugwatch.api.prices.domain.PriceService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -16,11 +15,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Plan §10's price comparison, Jan Aushadhi only (ADR 0023). Needs a confirmed email, like every
- * other address that serves CDSCO or Jan Aushadhi data (ADR 0022).
+ * Plan §10's price comparison, Jan Aushadhi only (ADR 0023). Open to anyone, like the CDSCO data (ADR 0024).
  */
 @RestController
-@SecurityRequirement(name = "bearer-token")
 @Tag(name = "Prices", description = "Jan Aushadhi generic medicines and their MRPs")
 @RequestMapping("/api/v1/prices")
 @Validated

@@ -1,9 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { logIn } from "./session";
-
-// Every page here shows CDSCO data, which needs a confirmed reader (ADR 0022).
-test.beforeEach(async ({ page }) => logIn(page));
+// No login: the data is open to anyone (ADR 0024), so every test here runs as a stranger.
 
 // The plan's own required flow (§14: "basic end-to-end flow (search → result)"), driven through
 // the real <form> on the home page - no JavaScript shortcuts, the same path a visitor takes.

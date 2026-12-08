@@ -4,17 +4,15 @@ import { connection } from "next/server";
 import { DrugPageView } from "@/components/DrugPageView";
 import { JanAushadhiPrices } from "@/components/JanAushadhiPrices";
 import { BackendError, type DrugPrices, getDrug, getDrugPrices } from "@/lib/backend";
-import { requireReader } from "@/lib/session";
 
 export default async function DrugPage({ params }: PageProps<"/drugs/[id]">) {
-  const token = await requireReader(); // ADR 0022: a confirmed reader only
   const { id } = await params;
 
   await connection(); // per-request: never cached in Next.js (ADR 0020) - Spring owns that cache
   let page = null;
   let error: BackendError | null = null;
   // Both at once. The prices are extra: if they fail, the alert history still shows (ADR 0023).
-  const [drug, prices] = await Promise.allSettled([getDrug(id, token), getDrugPrices(id, token)]);
+  const [drug, prices] = await Promise.allSettled([getDrug(id), getDrugPrices(id)]);
   if (drug.status === "fulfilled") {
     page = drug.value;
   } else {

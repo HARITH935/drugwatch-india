@@ -3,8 +3,8 @@
 > **Is my medicine batch flagged?** A medicine quality intelligence platform built on the
 > "Not of Standard Quality (NSQ) / Spurious" drug alerts that CDSCO publishes every month.
 
-**Live:** https://drugwatch-india.vercel.app (free account with a confirmed email needed to see
-the data - see [Access](#access)) · **Status:** complete - all 13 phases done, deployed and
+**Live:** https://drugwatch-india.vercel.app (open to anyone; an account is only needed for the
+watchlist - see [Access](#access)) · **Status:** complete - all 13 phases done, deployed and
 monitored; see [PROGRESS.md](PROGRESS.md).
 
 > ⚠️ **Not medical advice. Data from CDSCO public alerts.** An NSQ finding applies to one specific
@@ -79,11 +79,14 @@ CDSCO portal JSON + alert PDFs
 
 ## Access
 
-CDSCO asks for permission before its data is republished. That request is still open
-([docs/permissions.md](docs/permissions.md)), so the live site shows data only to **signed-in
-users with a confirmed email**, on every address that serves it - website, API and Superset
-([ADR 0022](docs/adr/0022-login-required-instead-of-waiting-for-permission.md)). A stranger sees
-the home and about pages and nothing else.
+CDSCO and PMBI ask for permission before their data is republished. Harith reports that this
+permission was given to Harith's professor; there is no written copy in this repo, and the formal
+requests stay open ([docs/permissions.md](docs/permissions.md)). On that basis the data is **open
+to anyone**, with no account, on the website and the API
+([ADR 0024](docs/adr/0024-data-open-to-anyone.md), replacing the login wall of
+[ADR 0022](docs/adr/0022-login-required-instead-of-waiting-for-permission.md)). An account with a
+confirmed email is needed only for the watchlist and its emails. Superset is not opened directly:
+its dashboards appear embedded in the website.
 
 ## Tech stack
 

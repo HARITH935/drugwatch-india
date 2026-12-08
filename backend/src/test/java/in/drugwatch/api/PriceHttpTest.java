@@ -96,13 +96,13 @@ class PriceHttpTest {
     }
 
     @Test
-    void prices_need_a_confirmed_email_like_every_other_data_address() {
-        anonymous.get().uri("/api/v1/prices/drugs/d1").exchange().expectStatus().isUnauthorized();
-        as(TestTokens.unverifiedReader(tokens))
+    void prices_are_open_to_anyone_like_the_rest_of_the_data() {
+        anonymous.get().uri("/api/v1/prices/drugs/d1").exchange().expectStatus().isOk();
+        anonymous
                 .get()
                 .uri("/api/v1/prices/compare?salt=zyntophil")
                 .exchange()
                 .expectStatus()
-                .isForbidden();
+                .isOk();
     }
 }

@@ -2,40 +2,33 @@ import { expect, test } from "@playwright/test";
 
 import { logIn, PASSWORD, READER, UNCONFIRMED } from "./session";
 
-// ADR 0022: the CDSCO data is for a signed-in reader with a confirmed email. Each test here is
+// Who gets what (ADR 0024, replacing ADR 0022's login wall): the CDSCO and Jan Aushadhi data is
+// open to anyone; only the watchlist needs an account, with a confirmed email. Each test here is
 // one kind of visitor, and what that visitor must - and must not - get.
 
-test("a stranger sees what the site is and how to get in, but no data", async ({ page }) => {
+test("a stranger sees the latest alerts on the home page", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "Free account needed" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Create an account" })).toBeVisible();
-  // The fixture's alert month: present for a reader (home.spec.ts), absent here.
-  await expect(page.getByText("Latest alerts: September 2026")).toHaveCount(0);
+  // The fixture's alert month.
+  await expect(page.getByText("Latest alerts: September 2026")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Free account needed" })).toHaveCount(0);
   await expect(page.getByText("Not medical advice. Data from CDSCO public alerts.")).toBeVisible();
 });
 
-test("a stranger's batch check goes via login and lands on the result", async ({ page }) => {
-  // The batch checker is the main feature: losing the search on the way through login would
-  // make a visitor type it twice.
+test("a stranger's batch check goes straight to the result", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Medicine name").fill("Zyntophil");
   await page.getByLabel("Batch number").fill("TB-1201");
   await page.getByRole("button", { name: "Check this batch" }).click();
 
-  await expect(page).toHaveURL(/\/login\?next=/);
-  await page.getByLabel("Email").fill(READER);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Log in" }).click();
-
   await expect(page).toHaveURL(/\/batches\/search\?drug=Zyntophil&batch=TB-1201/);
   await expect(page.getByText("Reported in a CDSCO alert")).toBeVisible();
 });
 
-test("a stranger is sent to log in from every data page", async ({ page }) => {
+test("a stranger can open every data page", async ({ page }) => {
   for (const path of [
     "/search",
-    // The old search addresses redirect to /search first, then meet the same wall.
+    // The old search addresses redirect to /search.
     "/drugs/search",
     "/manufacturers/search",
     "/drugs/d1",
@@ -43,27 +36,38 @@ test("a stranger is sent to log in from every data page", async ({ page }) => {
     "/dashboards",
   ]) {
     await page.goto(path);
-    await expect(page, path).toHaveURL(/\/login\?next=/);
+    await expect(page, path).not.toHaveURL(/\/login/);
   }
 });
 
-test("a stranger gets no dashboard token", async ({ request }) => {
+test("a stranger gets a dashboard token for an allowlisted dashboard", async ({ request }) => {
   const response = await request.post("/api/dashboards/states/guest-token");
-  expect(response.status()).toBe(401);
+  expect(response.status()).toBe(200);
 });
 
-test("a stranger gets no risk score from the page's retry address", async ({ request }) => {
+test("a stranger gets the risk score from the page's retry address", async ({ request }) => {
   const response = await request.get("/api/manufacturers/m1/risk");
-  expect(response.status()).toBe(401);
+  expect(response.status()).toBe(200);
 });
 
-test("an account whose email is not confirmed is asked to confirm it", async ({ page }) => {
+test("the watchlist sends a stranger to log in, and back to it afterwards", async ({ page }) => {
+  await page.goto("/watchlist");
+  await expect(page).toHaveURL(/\/login\?next=%2Fwatchlist/);
+
+  await page.getByLabel("Email").fill(READER);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Log in" }).click();
+
+  await expect(page).toHaveURL("/watchlist");
+});
+
+test("an account whose email is not confirmed sees the data, but not the watchlist", async ({
+  page,
+}) => {
   await logIn(page, UNCONFIRMED);
 
-  await expect(
-    page.getByRole("heading", { name: "Confirm your email to see the alerts" }),
-  ).toBeVisible();
-  await page.goto("/search?q=Zyntophil");
+  await expect(page.getByText("Latest alerts: September 2026")).toBeVisible();
+  await page.goto("/watchlist");
   await expect(page).toHaveURL("/confirm-email");
   await expect(page.getByRole("heading", { name: "Confirm your email first" })).toBeVisible();
 });

@@ -54,8 +54,8 @@ only read that table.
 a CDSCO product name, and saying it is one is a claim, not a key. The claim lives in
 `mart_price_compare`, which states its rule. `mart_price_gap` is not built (nothing to compare).
 
-**5. Access and wording.** The same rule as CDSCO data (ADR 0022): `/api/v1/prices/**` needs a
-confirmed email. Every response carries, and the website renders verbatim: the PMBI credit, a link
+**5. Access and wording.** The same rule as CDSCO data: `/api/v1/prices/**` needed a confirmed
+email under ADR 0022, and is open to anyone since ADR 0024. Every response carries, and the website renders verbatim: the PMBI credit, a link
 to PMBI's own list, the snapshot month, *"No match here does not mean no Jan Aushadhi generic
 exists"*, and *"Prices are for information only: ask a doctor or pharmacist before changing any
 medicine."* A 0.0 MRP (353 of 2,453 products) means PMBI has not published a price; it is stored

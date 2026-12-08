@@ -54,7 +54,9 @@ export async function backendGet<T>(path: string, extraHeaders: HeadersInit = {}
   return (await response.json()) as T;
 }
 
-/** `Authorization: Bearer <token>` - every data endpoint needs a confirmed reader's (ADR 0022). */
+/** `Authorization: Bearer <token>` - only the watchlist needs one. The CDSCO and Jan Aushadhi data
+ * is open to anyone (ADR 0024), so those calls send no token at all: Spring rejects an expired token
+ * even on an open endpoint, and a reader whose token ran out mid-page should still see the data. */
 function authHeaders(accessToken: string): HeadersInit {
   return { authorization: `Bearer ${accessToken}` };
 }
@@ -78,8 +80,8 @@ export type LatestAlerts = {
   disclaimer: string;
 };
 
-export function getLatestAlerts(accessToken: string): Promise<LatestAlerts> {
-  return backendGet<LatestAlerts>("/api/v1/alerts/latest", authHeaders(accessToken));
+export function getLatestAlerts(): Promise<LatestAlerts> {
+  return backendGet<LatestAlerts>("/api/v1/alerts/latest");
 }
 
 /** Finding.java. `manufacturerName` is null exactly when `spurious` is true (enforced server-side) -
@@ -111,13 +113,9 @@ export type BatchSearchResult = {
   disclaimer: string;
 };
 
-export function searchBatch(
-  drug: string,
-  batch: string,
-  accessToken: string,
-): Promise<BatchSearchResult> {
+export function searchBatch(drug: string, batch: string): Promise<BatchSearchResult> {
   const query = new URLSearchParams({ drug, batch });
-  return backendGet<BatchSearchResult>(`/api/v1/batches/search?${query}`, authHeaders(accessToken));
+  return backendGet<BatchSearchResult>(`/api/v1/batches/search?${query}`);
 }
 
 /** DrugSummary.java */
@@ -150,13 +148,13 @@ export type DrugSearchResult = {
   disclaimer: string;
 };
 
-export function getDrug(id: string, accessToken: string): Promise<DrugPage> {
-  return backendGet<DrugPage>(`/api/v1/drugs/${encodeURIComponent(id)}`, authHeaders(accessToken));
+export function getDrug(id: string): Promise<DrugPage> {
+  return backendGet<DrugPage>(`/api/v1/drugs/${encodeURIComponent(id)}`);
 }
 
-export function searchDrugs(q: string, accessToken: string, limit = 20): Promise<DrugSearchResult> {
+export function searchDrugs(q: string, limit = 20): Promise<DrugSearchResult> {
   const query = new URLSearchParams({ q, limit: String(limit) });
-  return backendGet<DrugSearchResult>(`/api/v1/drugs/search?${query}`, authHeaders(accessToken));
+  return backendGet<DrugSearchResult>(`/api/v1/drugs/search?${query}`);
 }
 
 // --- Jan Aushadhi prices (ADR 0023) ------------------------------------------------------------
@@ -193,20 +191,13 @@ export type PriceSearchResult = {
   disclaimer: string;
 };
 
-export function getDrugPrices(drugId: string, accessToken: string): Promise<DrugPrices> {
-  return backendGet<DrugPrices>(
-    `/api/v1/prices/drugs/${encodeURIComponent(drugId)}`,
-    authHeaders(accessToken),
-  );
+export function getDrugPrices(drugId: string): Promise<DrugPrices> {
+  return backendGet<DrugPrices>(`/api/v1/prices/drugs/${encodeURIComponent(drugId)}`);
 }
 
-export function comparePrices(
-  salt: string,
-  accessToken: string,
-  limit = 20,
-): Promise<PriceSearchResult> {
+export function comparePrices(salt: string, limit = 20): Promise<PriceSearchResult> {
   const query = new URLSearchParams({ salt, limit: String(limit) });
-  return backendGet<PriceSearchResult>(`/api/v1/prices/compare?${query}`, authHeaders(accessToken));
+  return backendGet<PriceSearchResult>(`/api/v1/prices/compare?${query}`);
 }
 
 /** ManufacturerService.Manufacturer */
@@ -237,11 +228,8 @@ export type ManufacturerPage = {
   disclaimer: string;
 };
 
-export function getManufacturer(id: string, accessToken: string): Promise<ManufacturerPage> {
-  return backendGet<ManufacturerPage>(
-    `/api/v1/manufacturers/${encodeURIComponent(id)}`,
-    authHeaders(accessToken),
-  );
+export function getManufacturer(id: string): Promise<ManufacturerPage> {
+  return backendGet<ManufacturerPage>(`/api/v1/manufacturers/${encodeURIComponent(id)}`);
 }
 
 /** ManufacturerService.ManufacturerSearchResult (GET /api/v1/manufacturers/search) */
@@ -253,16 +241,9 @@ export type ManufacturerSearchResult = {
   disclaimer: string;
 };
 
-export function searchManufacturers(
-  q: string,
-  accessToken: string,
-  limit = 20,
-): Promise<ManufacturerSearchResult> {
+export function searchManufacturers(q: string, limit = 20): Promise<ManufacturerSearchResult> {
   const query = new URLSearchParams({ q, limit: String(limit) });
-  return backendGet<ManufacturerSearchResult>(
-    `/api/v1/manufacturers/search?${query}`,
-    authHeaders(accessToken),
-  );
+  return backendGet<ManufacturerSearchResult>(`/api/v1/manufacturers/search?${query}`);
 }
 
 /** RiskService.RiskResult (GET /api/v1/manufacturers/{id}/risk).
@@ -286,11 +267,8 @@ export type RiskResult = {
   disclaimer: string;
 };
 
-export function getRiskScore(manufacturerId: string, accessToken: string): Promise<RiskResult> {
-  return backendGet<RiskResult>(
-    `/api/v1/manufacturers/${encodeURIComponent(manufacturerId)}/risk`,
-    authHeaders(accessToken),
-  );
+export function getRiskScore(manufacturerId: string): Promise<RiskResult> {
+  return backendGet<RiskResult>(`/api/v1/manufacturers/${encodeURIComponent(manufacturerId)}/risk`);
 }
 
 // --- auth (step 4) --------------------------------------------------------------------------
@@ -428,8 +406,8 @@ export function getNotificationHistory(accessToken: string): Promise<Notificatio
 }
 
 // --- dashboards (step 6) ---------------------------------------------------------------------
-// A confirmed reader's token, like everything else: a guest token opens a window onto the CDSCO
-// data, so since ADR 0022 the backend mints one only for such a reader.
+// No account needed (ADR 0024): the data is open to anyone. The backend still mints a guest token
+// only for an allowlisted dashboard, and rate-limits the call.
 
 /** DashboardController.available()'s shape. Keys only - the Superset UUIDs stay out of this
  * response on purpose (GuestTokenTest.the_published_list_carries_keys_and_never_uuids). */
@@ -437,8 +415,8 @@ export type DashboardList = {
   dashboards: string[];
 };
 
-export function getDashboardKeys(accessToken: string): Promise<DashboardList> {
-  return backendGet<DashboardList>("/api/v1/dashboards", authHeaders(accessToken));
+export function getDashboardKeys(): Promise<DashboardList> {
+  return backendGet<DashboardList>("/api/v1/dashboards");
 }
 
 /** GuestTokenService.GuestToken. `dashboardId` is Superset's own UUID for this dashboard - see
@@ -450,10 +428,6 @@ export type GuestToken = {
   expiresInSeconds: number;
 };
 
-export function mintGuestToken(key: string, accessToken: string): Promise<GuestToken> {
-  return backendPost<GuestToken>(
-    `/api/v1/dashboards/${encodeURIComponent(key)}/guest-token`,
-    {},
-    authHeaders(accessToken),
-  );
+export function mintGuestToken(key: string): Promise<GuestToken> {
+  return backendPost<GuestToken>(`/api/v1/dashboards/${encodeURIComponent(key)}/guest-token`, {});
 }

@@ -2,15 +2,13 @@ import { connection } from "next/server";
 
 import { DashboardEmbed } from "@/components/DashboardEmbed";
 import { BackendError, getDashboardKeys } from "@/lib/backend";
-import { requireReader } from "@/lib/session";
 
 export default async function DashboardsPage() {
-  const token = await requireReader(); // ADR 0022: a confirmed reader only
   await connection(); // per-request: never cached in Next.js (ADR 0020)
   let keys: string[] = [];
   let failed = false;
   try {
-    keys = (await getDashboardKeys(token)).dashboards;
+    keys = (await getDashboardKeys()).dashboards;
   } catch (caught) {
     if (!(caught instanceof BackendError)) throw caught;
     failed = true;

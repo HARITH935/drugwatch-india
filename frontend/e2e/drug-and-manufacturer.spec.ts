@@ -1,9 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { logIn } from "./session";
-
-// Every page here shows CDSCO data, which needs a confirmed reader (ADR 0022).
-test.beforeEach(async ({ page }) => logIn(page));
+// No login: the data is open to anyone (ADR 0024), so every test here runs as a stranger.
 
 // One flow, threaded through every page step 3 added: a flagged batch result links to its
 // manufacturer, whose medicines list links to a drug page, which links back to that same
@@ -92,9 +89,7 @@ test("the old search addresses still work", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Marvex Labs" })).toBeVisible();
 });
 
-test("the risk-score retry address returns the backend's answer to a signed-in reader", async ({
-  page,
-}) => {
+test("the risk-score retry address returns the backend's answer to anyone", async ({ page }) => {
   // RiskScoreLive asks here while the risk service wakes; it must answer with the same shape the
   // page's first render used, including the field that says whether to keep asking.
   const response = await page.request.get("/api/manufacturers/m1/risk");

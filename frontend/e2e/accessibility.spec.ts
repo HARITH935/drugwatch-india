@@ -9,8 +9,8 @@ import { logIn } from "./session";
 // the whole site.
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
-// Pages a stranger sees, and pages only a signed-in reader with a confirmed email sees (ADR
-// 0022). Visited as each, so every page is scanned as the person who actually gets it.
+// Pages a stranger sees - the data included, since ADR 0024 - and pages as a signed-in reader
+// sees them (the header changes; the watchlist has its own test below).
 const PUBLIC_PAGES: Array<[string, string]> = [
   ["home, signed out", "/"],
   ["login", "/login"],
@@ -20,10 +20,6 @@ const PUBLIC_PAGES: Array<[string, string]> = [
   ["a working verification link", "/verify?token=valid-token"],
   ["a failed verification link", "/verify?token=bad-token"],
   ["about & methodology", "/about"],
-];
-
-const READER_PAGES: Array<[string, string]> = [
-  ["home, signed in", "/"],
   ["a flagged batch result", "/batches/search?drug=Zyntophil&batch=TB-1201"],
   ["a not-found batch result", "/batches/search?drug=Unknownmed&batch=ZZ-0000"],
   ["search, empty", "/search"],
@@ -33,6 +29,11 @@ const READER_PAGES: Array<[string, string]> = [
   ["a manufacturer page", "/manufacturers/m1"],
   ["a real 404", "/drugs/doesnotexist"],
   ["dashboards", "/dashboards"],
+];
+
+const READER_PAGES: Array<[string, string]> = [
+  ["home, signed in", "/"],
+  ["a drug page, signed in", "/drugs/d1"],
 ];
 
 const PAGES: Array<[string, string, boolean]> = [

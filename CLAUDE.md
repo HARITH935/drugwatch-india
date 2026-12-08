@@ -95,9 +95,10 @@ Boot API, and a Next.js website. Its main feature is the batch checker: *"Is my 
 - **Anonymous-visitor rule (ADR 0003):** automate only what a logged-out browser does on its own (public pages,
   files, open JSON, guest tokens issued to every visitor). Never copy request-signing/anti-bot code, call admin
   endpoints, or disguise the client to get past a block. Blocked sources use a manual browser download instead.
-- CDSCO and Jan Aushadhi data is shown on the live site **only to signed-in users with a confirmed email**,
-  on every address that serves it (website, API, Superset) - ADR 0022. The permission request in
-  `docs/permissions.md` is still open; a login wall is not a licence.
+- CDSCO and Jan Aushadhi data is **open to anyone** on the live site (website and API) - ADR 0024,
+  replacing ADR 0022's login wall. Harith reports permission was given to Harith's professor; no
+  written copy is in the repo, and the requests in `docs/permissions.md` stay open. Only the watchlist
+  needs an account (confirmed email). Superset's own UI/API stays closed: dashboards are embeds only.
 
 ---
 
@@ -259,7 +260,8 @@ set -a && . ./.env && set +a && python3 infra/superset/build_states_dashboard.py
 set -a && . ./.env && set +a && python3 infra/superset/build_spurious_dashboard.py
 set -a && . ./.env && set +a && python3 infra/superset/build_drug_class_dashboard.py
 set -a && . ./.env && set +a && python3 infra/superset/verify_charts.py  # every chart must return rows
-# No anonymous access (ADR 0022): the Public role is EMPTY, so a stranger sees no dashboard.
+# No anonymous Superset access (ADR 0022, kept by 0024): the Public role is EMPTY; visitors see
+# dashboards only as embeds, through guest tokens the API mints.
 # Flask-AppBuilder lets every user do what Public may, so anything put back there leaks to all.
 docker compose exec -T superset python - < infra/superset/configure_public_role.py
 # Embedding (Phase 9 step 7): the EmbeddedViewer role (its own hand-built list, NOT Gamma), a

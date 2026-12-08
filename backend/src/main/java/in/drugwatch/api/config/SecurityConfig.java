@@ -1,6 +1,5 @@
 package in.drugwatch.api.config;
 
-import in.drugwatch.api.auth.domain.AccessTokens;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -37,19 +36,18 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
-                        // The CDSCO data, and the dashboard guest tokens that open a window onto
-                        // it, need an account with a CONFIRMED email (ADR 0022). Confirmed, not
-                        // just logged in: anyone can register with an invented address, so an
-                        // unconfirmed token proves nothing about who is reading.
+                        // The CDSCO and Jan Aushadhi data, and the dashboard guest tokens, are open
+                        // to anyone again (ADR 0024, replacing ADR 0022's confirmed-email rule):
+                        // Harith reports that permission was given through a professor. The
+                        // protection on these is the rate limit and the dashboard allowlist.
                         .requestMatchers(HttpMethod.GET, "/api/v1/batches/**", "/api/v1/drugs/**")
-                        .hasAuthority("SCOPE_" + AccessTokens.VERIFIED_SCOPE)
+                        .permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/manufacturers/**", "/api/v1/alerts/**")
-                        .hasAuthority("SCOPE_" + AccessTokens.VERIFIED_SCOPE)
-                        // Jan Aushadhi prices (ADR 0023): PMBI's data, same rule as CDSCO's.
+                        .permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/prices/**")
-                        .hasAuthority("SCOPE_" + AccessTokens.VERIFIED_SCOPE)
+                        .permitAll()
                         .requestMatchers("/api/v1/dashboards", "/api/v1/dashboards/**")
-                        .hasAuthority("SCOPE_" + AccessTokens.VERIFIED_SCOPE)
+                        .permitAll()
                         // Registering, logging in, refreshing and verifying an email all happen
                         // before there is a token to present.
                         .requestMatchers("/api/v1/auth/**")

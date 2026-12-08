@@ -15,13 +15,11 @@ import {
   searchManufacturers,
 } from "@/lib/backend";
 import { batches, formatAlertMonth } from "@/lib/format";
-import { requireReader } from "@/lib/session";
 
 // Every search on one page (2026-12-07): the batch check, and one name box that looks for
 // medicines and companies at once. The old /drugs/search and /manufacturers/search addresses
 // redirect here (next.config.ts), so bookmarks and older links keep working.
 export default async function SearchPage({ searchParams }: PageProps<"/search">) {
-  const token = await requireReader(); // ADR 0022: a confirmed reader only
   const q = firstValue((await searchParams).q);
 
   return (
@@ -40,20 +38,20 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           Find a medicine or company
         </h2>
         <NameSearchForm defaultValue={q} />
-        {q && <NameResults q={q} token={token} />}
+        {q && <NameResults q={q} />}
       </section>
     </main>
   );
 }
 
-async function NameResults({ q, token }: { q: string; token: string }) {
+async function NameResults({ q }: { q: string }) {
   await connection(); // per-request: never cached in Next.js (ADR 0020) - Spring owns that cache
 
   // All at once, and each on its own: if one search is down, the others' results still show.
   const [drugs, companies, prices] = await Promise.allSettled([
-    searchDrugs(q, token),
-    searchManufacturers(q, token),
-    comparePrices(q, token),
+    searchDrugs(q),
+    searchManufacturers(q),
+    comparePrices(q),
   ]);
   for (const outcome of [drugs, companies, prices]) {
     // Only the backend's own errors are shown as a message; anything else is a bug - let it throw.

@@ -1,9 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { logIn } from "./session";
-
-// Every page here shows CDSCO data, which needs a confirmed reader (ADR 0022).
-test.beforeEach(async ({ page }) => logIn(page));
+// No login: the data is open to anyone (ADR 0024), so every test here runs as a stranger.
 
 test("the home page shows the latest alert summary from the backend", async ({ page }) => {
   await page.goto("/");

@@ -2,7 +2,6 @@ package in.drugwatch.api.manufacturers.api;
 
 import in.drugwatch.api.manufacturers.domain.ManufacturerService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -17,10 +16,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Plan §10: {@code GET /api/v1/manufacturers/{id}}, plus {@code GET /api/v1/manufacturers/search}
- * (2026-12-07). Needs a confirmed email (ADR 0022).
+ * (2026-12-07). Open to anyone (ADR 0024).
  */
 @RestController
-@SecurityRequirement(name = "bearer-token")
 @Tag(name = "Manufacturers", description = "One manufacturer's reported findings, and the search that finds it")
 @RequestMapping("/api/v1/manufacturers")
 @Validated

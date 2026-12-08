@@ -19,8 +19,8 @@ export default async function WatchlistPage({ searchParams }: PageProps<"/watchl
   const params = await searchParams;
   const error = firstValue(params.error);
 
-  // Like every page outside the public few, a confirmed reader only (ADR 0022) - and the alert
-  // emails this list drives only ever go to a confirmed address anyway.
+  // The one page that needs an account: a confirmed reader only (ADR 0022, kept by ADR 0024) -
+  // the alert emails this list drives only ever go to a confirmed address.
   const token = await requireReader();
 
   await connection(); // per-request: never cached in Next.js (ADR 0020)

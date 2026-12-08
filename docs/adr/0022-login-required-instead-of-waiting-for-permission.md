@@ -1,6 +1,7 @@
 # ADR 0022 — Open the site to anyone who signs up, instead of waiting for CDSCO's permission
 
-- **Status:** Accepted
+- **Status:** Accepted; its access rule superseded by [ADR 0024](0024-data-open-to-anyone.md)
+  (2026-12-08: the data is open to anyone again; a confirmed email now gates only the watchlist)
 - **Date:** 2026-12-05
 - **Decided by:** Harith (project owner), Phase 12 step 10
 - **Affects:** CLAUDE.md §7 (amended below), plan §4.1 (the batch checker was meant to need no

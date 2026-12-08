@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 
 import { BackendError, mintGuestToken } from "@/lib/backend";
-import { readerToken } from "@/lib/session";
 
 // The first Route Handler in this project, because this is the first thing the BROWSER itself
 // has to call directly rather than a Server Component fetching on its behalf: the embedded SDK's
@@ -11,13 +10,10 @@ import { readerToken } from "@/lib/session";
 // server-side fetch elsewhere on the site.
 export async function POST(_request: Request, { params }: { params: Promise<{ key: string }> }) {
   const { key } = await params;
-  // proxy.ts has already refused anyone else; this is the second lock (see requireReader).
-  const reader = await readerToken();
-  if (!reader) {
-    return NextResponse.json({ error: "unavailable" }, { status: 401 });
-  }
+  // No account needed (ADR 0024). The backend mints a token only for an allowlisted dashboard,
+  // and its rate limit covers this call.
   try {
-    const token = await mintGuestToken(key, reader);
+    const token = await mintGuestToken(key);
     return NextResponse.json(token);
   } catch (error) {
     if (!(error instanceof BackendError)) throw error;

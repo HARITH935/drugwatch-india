@@ -2,7 +2,6 @@ package in.drugwatch.api.risk.api;
 
 import in.drugwatch.api.risk.domain.RiskService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -23,10 +22,9 @@ import org.springframework.web.bind.annotation.RestController;
  * score right now" is a valid answer to "what is the score", and a 503 here would make a client
  * treat a working page as a broken one.
  *
- * <p>Needs a confirmed email (ADR 0022), like every other data endpoint.
+ * <p>Open to anyone (ADR 0024), like every other data endpoint.
  */
 @RestController
-@SecurityRequirement(name = "bearer-token")
 @Tag(name = "Risk score", description = "A model score describing reporting history, not product quality")
 @RequestMapping("/api/v1/manufacturers")
 @Validated

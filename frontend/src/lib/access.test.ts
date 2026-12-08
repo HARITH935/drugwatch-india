@@ -12,8 +12,30 @@ describe("isPublicPath", () => {
     expect(isPublicPath("/aboutx")).toBe(false);
   });
 
-  it("keeps every data page closed", () => {
-    for (const path of ["/batches/search", "/search", "/drugs/d1", "/dashboards"]) {
+  it("opens every data page (ADR 0024)", () => {
+    for (const path of [
+      "/batches/search",
+      "/search",
+      "/drugs/d1",
+      "/drugs/d1/",
+      "/manufacturers/m1",
+      "/dashboards",
+      "/api/dashboards/states/guest-token",
+      "/api/manufacturers/m1/risk",
+    ]) {
+      expect(isPublicPath(path), path).toBe(true);
+    }
+  });
+
+  it("keeps the watchlist, and anything under a data page, closed", () => {
+    for (const path of [
+      "/watchlist",
+      "/drugs",
+      "/drugs/d1/notes",
+      "/manufacturers/m1/edit",
+      "/api/manufacturers/m1",
+      "/api/dashboards/states/guest-token/extra",
+    ]) {
       expect(isPublicPath(path), path).toBe(false);
     }
   });

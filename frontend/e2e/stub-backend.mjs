@@ -75,7 +75,7 @@ function mintDashboardGuestToken(key) {
 // unhappy paths. The access token is shaped like AccessTokens.issue()'s real JWT (header.payload.
 // signature, exp and scope in the payload) so session.ts and proxy.ts have something real to
 // decode; the "signature" is never checked by anything in this project (see jwt.ts's own comment).
-// Two accounts because ADR 0022 makes the data depend on a CONFIRMED email: one of each.
+// Two accounts because the watchlist page needs a CONFIRMED email (ADR 0022): one of each.
 const ACCOUNTS = {
   "sentinel@example.com": { password: "a-secret-password-12", verified: true },
   "unconfirmed@example.com": { password: "a-secret-password-12", verified: false },
@@ -120,13 +120,17 @@ function presentedClaims(request) {
   }
 }
 
-// What SecurityConfig does for the data endpoints since ADR 0022: no token 401, a token without
-// the verified scope 403. Without this the e2e suite would pass against a backend that no longer
-// exists - one that hands the data to anybody.
-function refusedUnlessConfirmed(request) {
+// What SecurityConfig does for the data endpoints since ADR 0024: open to anyone, with no token.
+// But a token that IS sent must still be valid - Spring's bearer-token filter rejects an expired
+// or unreadable one with 401 before it ever looks at permitAll. The website sends none to these
+// (backend.ts), so this only bites if that changes: then a reader whose token ran out would see
+// "unavailable" instead of the data, and this makes the e2e suite see it too.
+function refusedIfTokenInvalid(request) {
+  if (!bearerToken(request)) return null;
   const claims = presentedClaims(request);
-  if (!claims) return problem(401, "Unauthorized");
-  if (!(claims.scope ?? "").split(" ").includes("verified")) return problem(403, "Forbidden");
+  if (!claims || typeof claims.exp !== "number" || claims.exp * 1000 <= Date.now()) {
+    return problem(401, "Unauthorized");
+  }
   return null;
 }
 
@@ -337,7 +341,7 @@ createServer(async (request, response) => {
   }
 
   const body = request.method === "POST" ? await readJsonBody(request) : undefined;
-  let result = DATA_PATHS.test(url.pathname) ? refusedUnlessConfirmed(request) : null;
+  let result = DATA_PATHS.test(url.pathname) ? refusedIfTokenInvalid(request) : null;
   const deleteWatchMatch =
     request.method === "DELETE" && /^\/api\/v1\/watchlist\/(\d+)$/.exec(url.pathname);
   const guestTokenMatch =

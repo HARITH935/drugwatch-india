@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
-// Accounts the stub backend knows (e2e/stub-backend.mjs ACCOUNTS). Since ADR 0022 every data
-// page needs a signed-in reader with a confirmed email, so most specs start by logging in.
+// Accounts the stub backend knows (e2e/stub-backend.mjs ACCOUNTS). The data needs no account
+// (ADR 0024); only the watchlist does, and only with a confirmed email (ADR 0022).
 export const PASSWORD = "a-secret-password-12";
 export const READER = "sentinel@example.com"; // email confirmed
 export const UNCONFIRMED = "unconfirmed@example.com";

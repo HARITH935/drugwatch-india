@@ -32,26 +32,16 @@ class GuestTokenHttpTest {
     }
 
     @Test
-    void a_stranger_gets_no_guest_token() {
-        // Was public (plan §10, "Public (rate-limited)"). A guest token opens a window onto the
-        // CDSCO data, so since ADR 0022 it needs an account with a confirmed email.
+    void a_stranger_gets_past_the_filter_chain_too() {
+        // Public again (ADR 0024), as plan §10 first had it: the protection is the allowlist and
+        // the rate limit. 503, not 401: it reached the controller and tried Superset, which is
+        // unreachable in tests.
         anonymous
                 .post()
                 .uri("/api/v1/dashboards/states/guest-token")
                 .exchange()
                 .expectStatus()
-                .isUnauthorized();
-    }
-
-    @Test
-    void an_unconfirmed_account_gets_no_guest_token() {
-        anonymous
-                .post()
-                .uri("/api/v1/dashboards/states/guest-token")
-                .header("Authorization", TestTokens.unverifiedReader(tokens))
-                .exchange()
-                .expectStatus()
-                .isForbidden();
+                .isEqualTo(503);
     }
 
     @Test

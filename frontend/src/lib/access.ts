@@ -1,14 +1,16 @@
-// Who may open which page (ADR 0022), as plain functions so they can be tested without a server.
+// Who may open which page (ADR 0022, opened up by ADR 0024), as plain functions so they can be
+// tested without a server.
 // Used by proxy.ts (the gate in front of every page) and by the login form.
 
 /**
- * Pages anyone may open. Everything else needs an account with a confirmed email.
+ * Pages anyone may open. Everything else - today only the watchlist - needs an account with a
+ * confirmed email.
  *
  * Exact paths, never prefixes: a public prefix would quietly open every page added under it
  * later. Default-closed is the same rule the backend's SecurityConfig follows.
  */
 const PUBLIC_PATHS = new Set([
-  "/", // explains the site; shows the data only to a confirmed reader
+  "/",
   "/about",
   "/login",
   "/register",
@@ -16,11 +18,27 @@ const PUBLIC_PATHS = new Set([
   "/verify", // the link in the confirmation email - often opened in a browser with no session
   "/confirm-email",
   "/style-guide", // the design system's own components, no data
+  // The CDSCO and Jan Aushadhi data: open to anyone since ADR 0024.
+  "/search",
+  "/batches/search",
+  "/dashboards",
 ]);
+
+/**
+ * The data pages and browser-called routes that carry an id. Each pattern matches exactly one
+ * shape, one path segment per id, so a page added under them later (say /drugs/d1/notes) stays
+ * closed until someone opens it on purpose.
+ */
+const PUBLIC_PATTERNS = [
+  /^\/drugs\/[^/]+$/,
+  /^\/manufacturers\/[^/]+$/,
+  /^\/api\/manufacturers\/[^/]+\/risk$/, // RiskScoreLive's retries
+  /^\/api\/dashboards\/[^/]+\/guest-token$/, // the embedded dashboards' tokens
+];
 
 export function isPublicPath(pathname: string): boolean {
   const trimmed = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  return PUBLIC_PATHS.has(trimmed);
+  return PUBLIC_PATHS.has(trimmed) || PUBLIC_PATTERNS.some((pattern) => pattern.test(trimmed));
 }
 
 const SAME_SITE = "http://drugwatch.invalid";

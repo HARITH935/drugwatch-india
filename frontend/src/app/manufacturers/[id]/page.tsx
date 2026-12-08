@@ -6,17 +6,15 @@ import { ManufacturerPageView } from "@/components/ManufacturerPageView";
 import { RiskScoreCard } from "@/components/RiskScoreCard";
 import { RiskScoreLive } from "@/components/RiskScoreLive";
 import { BackendError, getManufacturer, getRiskScore } from "@/lib/backend";
-import { requireReader } from "@/lib/session";
 
 export default async function ManufacturerPageRoute({ params }: PageProps<"/manufacturers/[id]">) {
-  const token = await requireReader(); // ADR 0022: a confirmed reader only
   const { id } = await params;
 
   await connection(); // per-request: never cached in Next.js (ADR 0020) - Spring owns that cache
   let page = null;
   let error: BackendError | null = null;
   try {
-    page = await getManufacturer(id, token);
+    page = await getManufacturer(id);
   } catch (caught) {
     if (!(caught instanceof BackendError)) throw caught;
     error = caught;
@@ -44,16 +42,16 @@ export default async function ManufacturerPageRoute({ params }: PageProps<"/manu
           RiskController promises "everything else on this page ... is unaffected" by it being
           down - a slow or dead model must not hold up what's already here. */}
       <Suspense fallback={<p role="status">Loading the risk score…</p>}>
-        <RiskSection manufacturerId={id} token={token} />
+        <RiskSection manufacturerId={id} />
       </Suspense>
     </main>
   );
 }
 
-async function RiskSection({ manufacturerId, token }: { manufacturerId: string; token: string }) {
+async function RiskSection({ manufacturerId }: { manufacturerId: string }) {
   let risk = null;
   try {
-    risk = await getRiskScore(manufacturerId, token);
+    risk = await getRiskScore(manufacturerId);
   } catch (caught) {
     if (!(caught instanceof BackendError)) throw caught;
     console.error(caught.message);

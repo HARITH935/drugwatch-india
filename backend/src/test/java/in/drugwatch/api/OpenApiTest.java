@@ -120,13 +120,13 @@ class OpenApiTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void the_data_says_it_needs_a_token_and_signing_up_does_not() {
+    void the_data_and_signing_up_need_no_token() {
         var document = document();
         var schemes = (Map<String, Object>) ((Map<String, Object>) document.get("components")).get("securitySchemes");
         assertThat(schemes).containsKey("bearer-token");
 
-        // Not global: registering and logging in happen before there is a token, so a global
-        // requirement would document the way in as locked. Per endpoint instead (ADR 0022).
+        // Not global: only the watchlist needs a token (ADR 0024 reopened the data), so the
+        // requirement is per endpoint.
         assertThat(document).doesNotContainKey("security");
 
         var paths = (Map<String, Object>) document.get("paths");
@@ -136,9 +136,10 @@ class OpenApiTest {
                 "/api/v1/manufacturers/{id}",
                 "/api/v1/manufacturers/search",
                 "/api/v1/alerts/latest",
+                "/api/v1/prices/compare",
                 "/api/v1/dashboards")) {
             var operation = (Map<String, Object>) ((Map<String, Object>) paths.get(data)).get("get");
-            assertThat(operation).as(data).containsKey("security");
+            assertThat(operation).as(data).doesNotContainKey("security");
         }
         var register = (Map<String, Object>) paths.get("/api/v1/auth/register");
         assertThat((Map<String, Object>) register.get("post")).doesNotContainKey("security");
