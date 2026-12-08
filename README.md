@@ -79,10 +79,9 @@ CDSCO portal JSON + alert PDFs
 
 ## Access
 
-CDSCO and PMBI ask for permission before their data is republished. Harith reports that this
-permission was given to Harith's professor; there is no written copy in this repo, and the formal
-requests stay open ([docs/permissions.md](docs/permissions.md)). On that basis the data is **open
-to anyone**, with no account, on the website and the API
+CDSCO and PMBI ask for permission before their data is republished. Formal requests were sent on
+2026-12-08 and await a written reply ([docs/permissions.md](docs/permissions.md)); a verbal
+permission was also reported, but there is no written copy of it. The data is **open to anyone**, with no account, on the website and the API
 ([ADR 0024](docs/adr/0024-data-open-to-anyone.md), replacing the login wall of
 [ADR 0022](docs/adr/0022-login-required-instead-of-waiting-for-permission.md)). An account with a
 confirmed email is needed only for the watchlist and its emails. Superset is not opened directly:

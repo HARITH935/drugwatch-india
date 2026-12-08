@@ -96,8 +96,9 @@ Boot API, and a Next.js website. Its main feature is the batch checker: *"Is my 
   files, open JSON, guest tokens issued to every visitor). Never copy request-signing/anti-bot code, call admin
   endpoints, or disguise the client to get past a block. Blocked sources use a manual browser download instead.
 - CDSCO and Jan Aushadhi data is **open to anyone** on the live site (website and API) - ADR 0024,
-  replacing ADR 0022's login wall. Harith reports permission was given to Harith's professor; no
-  written copy is in the repo, and the requests in `docs/permissions.md` stay open. Only the watchlist
+  replacing ADR 0022's login wall. A verbal permission via Harith's professor was reported but cannot
+  be obtained in writing, so it is not relied on: the requests in `docs/permissions.md` are what count
+  (refusal -> revert `f0eb0ed`; ADR 0024 amendment). Only the watchlist
   needs an account (confirmed email). Superset's own UI/API stays closed: dashboards are embeds only.
 
 ---

@@ -4553,9 +4553,10 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
       check passed once Superset had woken; the first login hit the API mid-restart).
 
 - [x] **P. The data is open to anyone again** (2026-12-08; [ADR 0024](docs/adr/0024-data-open-to-anyone.md))
-    - Harith reports CDSCO and PMBI already gave permission to Harith's professor, and decided
-      the login wall comes down. No written copy is in the repo; the two requests sent today stay
-      open (`docs/permissions.md`). Assumed to cover both sources.
+    - Harith reported a verbal permission via Harith's professor and decided the login wall comes
+      down. **No written copy can be obtained**, so it is not relied on (ADR 0024 amendment): the
+      wall was never a licence (ADR 0022), and the two requests sent today are what count.
+      Refusal or conditions -> revert `f0eb0ed`; no reply -> one polite follow-up.
     - **API:** the data `GET`s (batches, drugs, manufacturers + risk, alerts, prices) and the
       dashboard list / guest tokens are `permitAll()`; the watchlist and anything unlisted still
       need a token. OpenAPI no longer marks them as needing one.
@@ -4951,4 +4952,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-08 | Risk score waits for a sleeping risk service: API adds `temporarilyUnavailable`; the page retries every 5 s for up to 3 min, then offers Try again | `RiskService.java`, `RiskScoreLive.tsx`, `app/api/manufacturers/[id]/risk/route.ts` |
 | 2026-12-08 | Category bar charts show every name: tilted 45° on the full-width kinds-of-medicine chart, upright on the half-width state charts; both taller | `build_drug_class_dashboard.py`, `build_states_dashboard.py` |
 | 2026-12-08 | Price comparison rebuilt as Jan Aushadhi only, exact matches only (same ingredient words in order, form, strengths); new prices API and drug-page section | ADR 0023, `ingredient_words.py`, `mart_price_compare.sql`, `prices/` |
-| 2026-12-08 | Data open to anyone again (website + API), on Harith's report that permission was given to Harith's professor (no written copy in the repo; requests stay open). Only the watchlist needs a confirmed email; Superset stays embed-only | ADR 0024, `SecurityConfig.java`, `frontend/src/lib/access.ts` |
+| 2026-12-08 | Data open to anyone again (website + API), Harith's decision; a verbal permission via Harith's professor was reported but cannot be obtained in writing, so the open requests are what count (refusal -> revert `f0eb0ed`). Only the watchlist needs a confirmed email; Superset stays embed-only | ADR 0024, `SecurityConfig.java`, `frontend/src/lib/access.ts` |

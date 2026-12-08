@@ -1,18 +1,18 @@
 # Permissions
 
 Republishing permissions required by source owners' copyright policies (ADR 0003, `docs/data-sources.md` §4).
-**Since ADR 0024 (2026-12-08) the data is open to anyone again.** Harith reports that CDSCO and PMBI
-already gave permission to Harith's professor; there is no written copy in this repo, so that
-permission is recorded as reported, not as a document. The two requests below (sent 2026-12-08)
-stay open: a written reply is still what settles the question. If a reply refuses or sets
-conditions, the data goes back behind the account wall (ADR 0024, Consequences).
+**Since ADR 0024 (2026-12-08) the data is open to anyone again.** Permission was reported as given
+verbally to Harith's professor, but no written copy can be obtained, so it is not relied on. The
+two requests below (sent 2026-12-08) are what count: a written reply settles the question. Until
+then: a refusal or conditions -> revert `f0eb0ed` (the account wall returns) and comply; no reply
+-> one polite follow-up (ADR 0024, amendment).
 
 ## Tracker
 
 | Owner | Needed for | Contact | Sent | Reply | Status |
 |---|---|---|---|---|---|
-| CDSCO | Reproduce NSQ / spurious alert data; link to CDSCO pages | `dci@nic.in` (listed on cdsco.gov.in) | 2026-12-08 | Reported given to Harith's professor; no written copy here | 🟡 Data open (ADR 0024); written reply awaited |
-| PMBI (Jan Aushadhi) | Reproduce product list and MRPs; link to janaushadhi.gov.in | `it@janaushadhi.gov.in` (website contact on janaushadhi.gov.in) | 2026-12-08 | Reported given to Harith's professor; no written copy here | 🟡 Data open (ADR 0024); written reply awaited |
+| CDSCO | Reproduce NSQ / spurious alert data; link to CDSCO pages | `dci@nic.in` (listed on cdsco.gov.in) | 2026-12-08 | — (a verbal permission via Harith's professor was reported; no written copy obtainable) | 🟡 Data open (ADR 0024); written reply awaited |
+| PMBI (Jan Aushadhi) | Reproduce product list and MRPs; link to janaushadhi.gov.in | `it@janaushadhi.gov.in` (website contact on janaushadhi.gov.in) | 2026-12-08 | — (a verbal permission via Harith's professor was reported; no written copy obtainable) | 🟡 Data open (ADR 0024); written reply awaited |
 | NPPA | Not needed: reproduction allowed with prominent acknowledgement | — | — | — | ✅ Not required |
 
 When a reply arrives, save it (PDF or `.eml`) outside the repo, note the date and the gist here, and update the status.

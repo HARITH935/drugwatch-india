@@ -52,9 +52,9 @@ API.** Only the watchlist needs an account, and only with a confirmed email.
 
 - **The batch checker is zero-friction again**, as plan §4.1 wanted: no sign-up before checking a
   batch.
-- **The legal position rests on Harith's report, not on a document in the repo.** If CDSCO or PMBI
-  replies with a refusal or with conditions, the wall comes back by reverting this ADR's code
-  change (one commit) and the docs. Everything else - attribution, source links, disclaimers,
+- **The legal position rests on the open requests, not on a document in the repo** (see the
+  amendment below). If CDSCO or PMBI replies with a refusal or with conditions, the wall comes
+  back by reverting this ADR's code change (commit `f0eb0ed`) and the docs. Everything else - attribution, source links, disclaimers,
   neutral wording (CLAUDE.md §6) - was never tied to the wall and is unchanged.
 - **The only protection on the data endpoints is the rate limit** (60 per minute per caller). It
   keys on the address the API sees. On Render, with `FORWARD_HEADERS_STRATEGY` left at `none`,
@@ -69,6 +69,26 @@ API.** Only the watchlist needs an account, and only with a confirmed email.
 
 | Option | Why not |
 |---|---|
-| Keep the wall until a written reply arrives | Harith decided the permission reported via the professor is enough, and takes responsibility for it |
+| Keep the wall until a written reply arrives | The wall was never a licence (ADR 0022: anyone could sign up), so it bought little legal protection for real friction. Harith decided to open the data and takes responsibility for it |
 | Open the website only, keep the API behind a token | The website's server calls the API for every visitor anyway; two rules for the same data invites the mismatch ADR 0022 found |
 | Re-open Superset's Public role | Flask-AppBuilder gives every user what Public has (ADR 0022); the embeds already show the dashboards to anyone |
+
+---
+
+## Amendment (2026-12-08): no written copy can be obtained
+
+Harith cannot get a written copy of the permission reported above. So it is recorded as **verbal
+and unverified**, and it is not what this decision stands on. What it stands on:
+
+- **The login wall was never a licence.** ADR 0022 said so itself: anyone could sign up, so the
+  data was public either way. Removing the wall changes the friction, not the legal position.
+- **Good faith, on the record.** Formal permission requests went to CDSCO and PMBI on 2026-12-08
+  (`docs/permissions.md`). The site is free and non-commercial; every finding credits CDSCO, shows
+  its batch number and alert month, and links to the original document; the data is not altered;
+  the wording is neutral (CLAUDE.md §6).
+- **A ready response to a reply:**
+  - **Yes:** save the reply outside the repo, record its date and gist in the tracker. Settled.
+  - **Refusal or conditions:** revert `f0eb0ed` (the wall returns), reply politely, comply.
+  - **No reply:** send one short, polite follow-up to the same address.
+
+This is a practical judgement for a free student project, not legal advice.
