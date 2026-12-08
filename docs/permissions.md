@@ -2,15 +2,15 @@
 
 Republishing permissions required by source owners' copyright policies (ADR 0003, `docs/data-sources.md` §4).
 **Since ADR 0022, CDSCO and Jan Aushadhi data is shown on the live site only to signed-in users with a
-confirmed email, and these requests are still open.** A login wall is not a licence: anyone can sign up, so
+confirmed email, and these requests (sent 2026-12-08) are still open.** A login wall is not a licence: anyone can sign up, so
 sending these emails is still the way to settle the question (ADR 0022, Consequences).
 
 ## Tracker
 
 | Owner | Needed for | Contact | Sent | Reply | Status |
 |---|---|---|---|---|---|
-| CDSCO | Reproduce NSQ / spurious alert data; link to CDSCO pages | `dci@nic.in` (listed on cdsco.gov.in) | — | — | ⬜ Not sent |
-| PMBI (Jan Aushadhi) | Reproduce product list and MRPs; link to janaushadhi.gov.in | `it@janaushadhi.gov.in` (website contact on janaushadhi.gov.in) | — | — | ⬜ Not sent |
+| CDSCO | Reproduce NSQ / spurious alert data; link to CDSCO pages | `dci@nic.in` (listed on cdsco.gov.in) | 2026-12-08 | — | 🟡 Sent, awaiting reply |
+| PMBI (Jan Aushadhi) | Reproduce product list and MRPs; link to janaushadhi.gov.in | `it@janaushadhi.gov.in` (website contact on janaushadhi.gov.in) | 2026-12-08 | — | 🟡 Sent, awaiting reply |
 | NPPA | Not needed: reproduction allowed with prominent acknowledgement | — | — | — | ✅ Not required |
 
 When a reply arrives, save it (PDF or `.eml`) outside the repo, note the date and the gist here, and update the status.
@@ -24,7 +24,7 @@ When a reply arrives, save it (PDF or `.eml`) outside the repo, note the date an
 
 > Dear Sir/Madam,
 >
-> I am [Your name], [student / developer at …]. I have built **DrugWatch India**, a free, non-commercial
+> I am Harith M A, a student. I have built **DrugWatch India**, a free, non-commercial
 > website that helps the public check whether a specific medicine batch appears in CDSCO's published
 > Not of Standard Quality (NSQ) and spurious drug alerts. It is live at https://drugwatch-india.vercel.app.
 >
@@ -54,8 +54,8 @@ When a reply arrives, save it (PDF or `.eml`) outside the repo, note the date an
 > Thank you for your time.
 >
 > Yours faithfully,
-> [Your name]
-> [Phone / email]
+> Harith M A
+> [phone and email: in the sent emails, kept out of this public repo]
 
 ---
 
@@ -66,7 +66,7 @@ When a reply arrives, save it (PDF or `.eml`) outside the repo, note the date an
 
 > Dear Sir/Madam,
 >
-> I am [Your name], [student / developer at …]. I have built **DrugWatch India**, a free, non-commercial
+> I am Harith M A, a student. I have built **DrugWatch India**, a free, non-commercial
 > website that helps the public understand medicine quality and prices in India. It is live at
 > https://drugwatch-india.vercel.app.
 >
@@ -96,5 +96,5 @@ When a reply arrives, save it (PDF or `.eml`) outside the repo, note the date an
 > Thank you for your time.
 >
 > Yours faithfully,
-> [Your name]
-> [Phone / email]
+> Harith M A
+> [phone and email: in the sent emails, kept out of this public repo]
