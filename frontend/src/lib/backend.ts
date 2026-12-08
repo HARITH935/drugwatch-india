@@ -217,14 +217,16 @@ export function searchManufacturers(
 
 /** RiskService.RiskResult (GET /api/v1/manufacturers/{id}/risk).
  *
- * `available` is false for TWO distinct reasons the backend tells apart only in `meaning`'s
- * wording, never in a separate field: no reporting history at all ("not scoreable"), or the
- * scoring service being down right now ("unavailable"). The frontend doesn't need to tell them
- * apart either - both cases render the same way, `meaning` alone, with no numeric score. */
+ * `available` is false for TWO distinct reasons: no reporting history at all ("not scoreable"),
+ * or the scoring service not answering right now. `temporarilyUnavailable` tells them apart: it is
+ * true only for the second, which on Render's free plan almost always means the service is asleep
+ * and waking - so the page keeps asking (RiskScoreLive). Both still render `meaning` alone, with
+ * no numeric score. */
 export type RiskResult = {
   manufacturerId: string;
   name: string;
   available: boolean;
+  temporarilyUnavailable: boolean;
   score: number | null;
   featuresAsOfMonth: string | null;
   modelHasSeenThisCompany: boolean | null;

@@ -10,6 +10,7 @@ function scored(overrides: Partial<RiskResult> = {}): RiskResult {
     manufacturerId: "m1",
     name: "Marvex Labs",
     available: true,
+    temporarilyUnavailable: false,
     score: 0.42,
     featuresAsOfMonth: "2026-09",
     modelHasSeenThisCompany: true,

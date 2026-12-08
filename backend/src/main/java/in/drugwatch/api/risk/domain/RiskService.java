@@ -167,6 +167,12 @@ public class RiskService {
             String manufacturerId,
             String name,
             Boolean available,
+            // True only when the model service did not answer in time - on Render's free plan,
+            // almost always because it was asleep. Asking again in a few seconds may give a score,
+            // so the website keeps trying; for "not scoreable" it is false and asking again is
+            // pointless. Kept separate from `available` because those two cases look identical
+            // there.
+            Boolean temporarilyUnavailable,
             Double score,
             String featuresAsOfMonth,
             Boolean modelHasSeenThisCompany,
@@ -187,6 +193,7 @@ public class RiskService {
                     id,
                     name,
                     true,
+                    false,
                     score,
                     asOfMonth,
                     seenInTraining,
@@ -201,6 +208,7 @@ public class RiskService {
                     id,
                     name,
                     false,
+                    true,
                     null,
                     asOfMonth,
                     null,
@@ -212,7 +220,8 @@ public class RiskService {
         }
 
         static RiskResult notScoreable(String id, String name, String why) {
-            return new RiskResult(id, name, false, null, null, null, List.of(), null, why, PublicNotes.DISCLAIMER);
+            return new RiskResult(
+                    id, name, false, false, null, null, null, List.of(), null, why, PublicNotes.DISCLAIMER);
         }
 
         private static final String MEANING =

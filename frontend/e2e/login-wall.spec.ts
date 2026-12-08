@@ -52,6 +52,11 @@ test("a stranger gets no dashboard token", async ({ request }) => {
   expect(response.status()).toBe(401);
 });
 
+test("a stranger gets no risk score from the page's retry address", async ({ request }) => {
+  const response = await request.get("/api/manufacturers/m1/risk");
+  expect(response.status()).toBe(401);
+});
+
 test("an account whose email is not confirmed is asked to confirm it", async ({ page }) => {
   await logIn(page, UNCONFIRMED);
 

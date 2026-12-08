@@ -91,3 +91,15 @@ test("the old search addresses still work", async ({ page }) => {
   await expect(page).toHaveURL(/\/search\?q=Marvex$/);
   await expect(page.getByRole("link", { name: "Marvex Labs" })).toBeVisible();
 });
+
+test("the risk-score retry address returns the backend's answer to a signed-in reader", async ({
+  page,
+}) => {
+  // RiskScoreLive asks here while the risk service wakes; it must answer with the same shape the
+  // page's first render used, including the field that says whether to keep asking.
+  const response = await page.request.get("/api/manufacturers/m1/risk");
+  expect(response.status()).toBe(200);
+  const body = await response.json();
+  expect(body.score).toBe(0.42);
+  expect(body.temporarilyUnavailable).toBe(false);
+});

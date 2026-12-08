@@ -31,6 +31,8 @@ class RiskProxyTest {
         var result = risk.scoreFor("m1");
 
         assertThat(result.available()).isFalse();
+        // ...and says so in a field, so the website knows asking again may help.
+        assertThat(result.temporarilyUnavailable()).isTrue();
         assertThat(result.score()).isNull();
         assertThat(result.meaning()).contains("temporarily unavailable");
         // The important half: the rest of the page is CDSCO data and is unaffected.
@@ -63,6 +65,8 @@ class RiskProxyTest {
         var result = risk.scoreFor("m2-no-features");
 
         assertThat(result.available()).isFalse();
+        // Asking again would never help, so the website must not keep retrying.
+        assertThat(result.temporarilyUnavailable()).isFalse();
         assertThat(result.meaning()).contains("no reported findings");
         assertThat(result.meaning()).contains("not a statement about its medicines");
     }

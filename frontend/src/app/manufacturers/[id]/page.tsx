@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { ManufacturerPageView } from "@/components/ManufacturerPageView";
 import { RiskScoreCard } from "@/components/RiskScoreCard";
+import { RiskScoreLive } from "@/components/RiskScoreLive";
 import { BackendError, getManufacturer, getRiskScore } from "@/lib/backend";
 import { requireReader } from "@/lib/session";
 
@@ -60,5 +61,7 @@ async function RiskSection({ manufacturerId, token }: { manufacturerId: string; 
   if (risk === null) {
     return <p role="status">The risk score is unavailable right now.</p>;
   }
+  // The risk service was asleep: the page is already here, and the score follows once it wakes.
+  if (risk.temporarilyUnavailable) return <RiskScoreLive initial={risk} />;
   return <RiskScoreCard result={risk} />;
 }

@@ -4478,6 +4478,23 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
     - **Proven:** the watchlist spec 80 times (8 repeats x 5 tests x desktop + mobile, 4 workers,
       no retries): old fake backend 4 and 6 failures in two runs, fixed 0 of 80. The full e2e
       suite still passes (138; the 24 live-site tests skip locally as always).
+- [x] **M. The risk score waits for its service to wake, like the dashboards** (2026-12-08)
+    - Only the API is kept awake (step 9's call: the free hours cover one always-on service), so
+      the risk service sleeps after 15 idle minutes and takes ~1-2 min to wake, while the API
+      gives it 3 s (`RiskClient`). The first reader after a quiet spell always saw "temporarily
+      unavailable".
+    - **API:** `RiskResult` gained `temporarilyUnavailable` - true only when the model service did
+      not answer. Before, "no history to score" and "service asleep" looked the same to the
+      website (`available: false` both), and only the second is worth asking again.
+    - **Website:** when it is true, `RiskScoreLive` shows "Starting the risk model… The score will
+      appear here by itself", asks again every 5 s through a new route
+      (`/api/manufacturers/[id]/risk`, behind the same login wall as every `/api/` route), and
+      after 3 min shows the unavailable message with Try again. It stops at once on 401/403/404,
+      where asking again cannot help. The rest of the page was never held up by any of this.
+    - Tests: backend 235 pass (`RiskProxyTest` checks the flag both ways); 4 new component tests
+      (wakes then scores; network error / 503 count as waking; gives up then Try again; stops on
+      401); 2 new e2e (a signed-in reader gets the score from the new route, a stranger gets 401).
+      Full e2e 142 pass.
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
@@ -4851,3 +4868,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-08 | Axis titles were drawn on the axis numbers: every chart with an axis title now gets 30/50 px gaps by default (`ensure_chart`); two titles shortened or corrected | `dashboards.py`, `build_states_dashboard.py`, `build_spurious_dashboard.py` |
 | 2026-12-08 | CI deploys only the services whose build inputs changed since the last green push (all four when unsure); was all four on every push | `.github/scripts/changed_services.sh`, `.github/workflows/lint.yml`, ADR 0021 amendment |
 | 2026-12-08 | Flaky watchlist e2e: the fake backend gave two same-second logins the same token, so they shared a watchlist; every stub token now has a unique `jti` | `frontend/e2e/stub-backend.mjs` |
+| 2026-12-08 | Risk score waits for a sleeping risk service: API adds `temporarilyUnavailable`; the page retries every 5 s for up to 3 min, then offers Try again | `RiskService.java`, `RiskScoreLive.tsx`, `app/api/manufacturers/[id]/risk/route.ts` |

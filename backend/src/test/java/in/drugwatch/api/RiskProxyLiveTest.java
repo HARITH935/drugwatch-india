@@ -42,6 +42,7 @@ class RiskProxyLiveTest {
         assertThat(result.available())
                 .as("the risk service on :8000 should have answered; is the container running?")
                 .isTrue();
+        assertThat(result.temporarilyUnavailable()).isFalse();
         assertThat(result.score()).isBetween(0.0, 1.0);
         assertThat(result.explanation()).isNotEmpty();
         // The approved wording from Phase 7's vocabulary, served through two services.
