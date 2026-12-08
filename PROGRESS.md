@@ -4540,6 +4540,17 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
     - Tests: extraction 9, Spark 290 (23 new), quality 45 (8 new), warehouse 27, orchestration
       47, dbt build 115 PASS, backend 240 (5 new; the live gold contract covers the new tables),
       frontend unit 84 (4 new), e2e 146 (4 new; axe passes on the new section).
+    - **Published by the DAG itself:** `dags test monthly_pipeline 2026-11-10` - all 18 tasks
+      succeeded, took December's Jan Aushadhi snapshot (raw +1, backed up off-site), and
+      published gold to Neon (2,100 current prices, 919 matches; `drugwatch_api` can read both).
+      Pushed only after that, so the new API never ran without its tables.
+    - CI caught one thing the Mac didn't: `AppSchemaTest` lists every gold fixture table by name
+      and lacked the two new ones; it passed locally only by test order. Fixed; CI green and
+      deployed only `api frontend`.
+    - **Verified live** (`production.spec.ts`, signed in as the E2E reader): a real drug page has
+      the Jan Aushadhi section with its caveat; the name search lists real prices with the PMBI
+      link; a stranger gets 401 from `/api/v1/prices/compare`. 13/13 pass (the dashboard-token
+      check passed once Superset had woken; the first login hit the API mid-restart).
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
