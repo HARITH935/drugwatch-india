@@ -4510,6 +4510,37 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
     - Verified live through the website: all 15 state names on both charts, all 27 kinds; 0
       "no chart definition", 0 Superset errors; "20 charts match the bundle".
 
+- [x] **O. Jan Aushadhi price comparison** (2026-12-08; [ADR 0023](docs/adr/0023-jan-aushadhi-price-comparison.md))
+    - The plan's price comparison had been recorded as dropped (no bulk source for branded or
+      NPPA prices). Rebuilt with the one source we have: PMBI's Jan Aushadhi list, already
+      downloaded monthly since 2026-11. Jan Aushadhi only; no "saving" is ever calculated.
+    - **Match rule (exact, all four):** the same ingredient words in the same order (name minus
+      brand, strengths, pack size, dosage-form words, IP/BP/USP), the same dosage form, the same
+      strengths in the same order, newest snapshot with a published price. Measured first on the
+      real data: 607 product names by prototype; dropping the order rule would add only 7, so it
+      stays. Result in gold: **919 pairs for 882 CDSCO product names**, 273 Jan Aushadhi products.
+      Random and every multi-ingredient match checked by eye: no wrong pairing.
+    - **Layers:** `jan_aushadhi_bronze` (raw -> bronze, provenance on every row, read-back) ->
+      `jan_aushadhi_silver` (Spark; MRP 0.0 -> NULL, 353 of 2,453) -> `jan_aushadhi_suite` (GE)
+      -> `staging.silver_jan_aushadhi` -> dbt `stg_jan_aushadhi_product`, `fact_price`,
+      `mart_price_compare` + `assert_price_matches_are_exact`. CDSCO silver gained
+      `ingredient_words` (Spark and pandas still identical: 7,449 x 33). The staging loader now
+      adds a column silver gains later (`ADD COLUMN IF NOT EXISTS`); its tests use their own
+      table instead of patching a constant (the old patch would have hit the real table).
+    - **DAG:** `download_jan_aushadhi` (monthly only) and extract -> silver -> validate -> load
+      in the shared chain, before `dbt_build`. The price list's Spark job waits for
+      `build_silver`, so only one JVM runs at a time.
+    - **API:** `GET /api/v1/prices/drugs/{id}` (exact matches, cheapest first) and
+      `GET /api/v1/prices/compare?salt=` (newest snapshot, by name). Confirmed email required,
+      rate-limited, cached. Every response carries the PMBI credit and link, the snapshot month,
+      the match caveat and "ask a doctor or pharmacist before changing any medicine".
+    - **Website:** a "Jan Aushadhi medicines with the same ingredients and strength" section on
+      every drug page (the alert history still shows if prices fail), and a Jan Aushadhi group
+      in search.
+    - Tests: extraction 9, Spark 290 (23 new), quality 45 (8 new), warehouse 27, orchestration
+      47, dbt build 115 PASS, backend 240 (5 new; the live gold contract covers the new tables),
+      frontend unit 84 (4 new), e2e 146 (4 new; axe passes on the new section).
+
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
 
@@ -4884,3 +4915,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-08 | Flaky watchlist e2e: the fake backend gave two same-second logins the same token, so they shared a watchlist; every stub token now has a unique `jti` | `frontend/e2e/stub-backend.mjs` |
 | 2026-12-08 | Risk score waits for a sleeping risk service: API adds `temporarilyUnavailable`; the page retries every 5 s for up to 3 min, then offers Try again | `RiskService.java`, `RiskScoreLive.tsx`, `app/api/manufacturers/[id]/risk/route.ts` |
 | 2026-12-08 | Category bar charts show every name: tilted 45° on the full-width kinds-of-medicine chart, upright on the half-width state charts; both taller | `build_drug_class_dashboard.py`, `build_states_dashboard.py` |
+| 2026-12-08 | Price comparison rebuilt as Jan Aushadhi only, exact matches only (same ingredient words in order, form, strengths); new prices API and drug-page section | ADR 0023, `ingredient_words.py`, `mart_price_compare.sql`, `prices/` |

@@ -170,6 +170,7 @@ uv run --env-file ../.env python -m drugwatch_extraction.label           # label
 uv run --env-file ../.env python -m drugwatch_extraction.label --review  # decide parser-vs-second-reader disagreements
 uv run --env-file ../.env python -m drugwatch_extraction.evaluate        # parser precision/recall/F1 vs the labels
 uv run --env-file ../.env python -m drugwatch_extraction.portal_bronze --all   # portal JSON -> bronze/cdsco-portal/
+uv run --env-file ../.env python -m drugwatch_extraction.jan_aushadhi_bronze --all   # price list -> bronze (ADR 0023)
 # (eval_set --sample drew eval/manifest.csv once; it refuses to redraw)
 uv run --env-file ../.env python -m drugwatch_extraction.second_reader --render|--compare   # AI-assisted labels
 
@@ -191,17 +192,20 @@ uv run --env-file ../.env python -m drugwatch_spark.manufacturer_review   # deci
 uv run --env-file ../.env python -m drugwatch_spark.failure_category  # failure reasons -> categories (ADR 0009)
 uv run --env-file ../.env python -m drugwatch_spark.deduplicate    # one row per finding; proves dedup is idempotent
 uv run --env-file ../.env python -m drugwatch_spark.build_silver   # every step together: bronze -> silver (--dry-run)
+uv run --env-file ../.env python -m drugwatch_spark.jan_aushadhi_silver   # Jan Aushadhi list -> silver (ADR 0023)
 uv run --env-file ../.env python -m drugwatch_spark.pandas_pipeline   # the same job in pandas (step 9)
 uv run --env-file ../.env python -m drugwatch_spark.compare_engines   # prove both engines produce the same silver
 uv run --env-file ../.env python -m drugwatch_spark.benchmark --repeat 3  # time + peak memory (docs/benchmarks.md)
 
 # Data quality (from quality/, RustFS up). Reads silver with pyarrow, not Spark: no JVM, seconds.
 uv run --env-file ../.env python -m drugwatch_quality.suite    # validate silver (exit 1 = silver is wrong)
+uv run --env-file ../.env python -m drugwatch_quality.jan_aushadhi_suite   # validate Jan Aushadhi silver
 uv run --env-file ../.env python -m drugwatch_quality.silver   # what silver holds: row count, columns, fill rates
 
 # Warehouse (from warehouse/, RustFS + Postgres up). Full refresh in one transaction; re-runnable.
 uv run --env-file ../.env python -m drugwatch_warehouse.load_silver            # silver -> staging.silver_nsq
 uv run --env-file ../.env python -m drugwatch_warehouse.load_silver --dry-run  # read and check, write nothing
+uv run --env-file ../.env python -m drugwatch_warehouse.load_jan_aushadhi      # -> staging.silver_jan_aushadhi
 docker compose exec postgres psql -U drugwatch -c "select count(*) from staging.silver_nsq"  # check it landed
 
 # dbt (from dbt/, Postgres up and silver loaded). dbt finds the repo-root .env by itself, but the
@@ -347,6 +351,9 @@ curl -s localhost:8080/api/v1/watchlist -H "Authorization: Bearer $TOKEN"
 # Risk score (step 5). Proxies to the Phase 8 service; needs risk-api up, else "unavailable".
 # RISK_API_URL=http://127.0.0.1:8000 locally (http://risk-api:8000 inside Docker).
 curl -s localhost:8080/api/v1/manufacturers/<id>/risk | python3 -m json.tool
+# Jan Aushadhi prices (ADR 0023): exact matches for one medicine, and a name search
+curl -s localhost:8080/api/v1/prices/drugs/<drug_id> -H "Authorization: Bearer $TOKEN"
+curl -s "localhost:8080/api/v1/prices/compare?salt=telmisartan" -H "Authorization: Bearer $TOKEN"
 # Guest tokens for embedded dashboards (step 7). Public, rate-limited, allowlisted.
 curl -s localhost:8080/api/v1/dashboards                              # which keys may be embedded
 curl -s -X POST localhost:8080/api/v1/dashboards/states/guest-token   # a 5-minute token for one

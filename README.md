@@ -70,8 +70,10 @@ CDSCO portal JSON + alert PDFs
   **failed its pre-set gate** on the single-use test split - on the hard rows, field F1 fell from
   92.3% (rule parser alone) to 85.7% (parser + LLM) - so it was **not** wired into the pipeline.
   Reported as a negative result, not tuned until it passed ([report](docs/llm-extraction-report.md)).
-- **Price comparison** from the original plan was **dropped**: no source of branded prices can be
-  collected within the scraping rules (ADR 0003). See PROGRESS.md, Phase 6.
+- **Price comparison** is **Jan Aushadhi only**: no source of branded or NPPA prices can be
+  collected within the scraping rules (ADR 0003). A drug page lists the Jan Aushadhi medicines
+  that are *exactly* the same (same ingredients in order, form and strengths) with their MRP -
+  919 matches for 882 CDSCO product names ([ADR 0023](docs/adr/0023-jan-aushadhi-price-comparison.md)).
 - **PySpark vs pandas** on the same job, both proven to produce identical silver:
   [docs/benchmarks.md](docs/benchmarks.md).
 

@@ -110,12 +110,27 @@ Full detail in the [model card](model-card.md). In short:
 - **Shown** only with its top SHAP reasons in fixed neutral wording and the "reporting history,
   not quality" caveat; never as a rating on its own. A company with no history gets no score.
 
+## 7a. Jan Aushadhi prices
+
+Detail in [ADR 0023](adr/0023-jan-aushadhi-price-comparison.md). In short:
+
+- **Source:** PMBI's public Jan Aushadhi Product & MRP List, one snapshot a month. Products
+  listed at Rs 0.00 have no published price and are not shown as free.
+- **Match:** a Jan Aushadhi product is shown on a medicine's page only if its name has exactly the
+  same ingredient words in the same order, the same dosage form and the same strengths in the
+  same order (brand, pack size and IP/BP/USP ignored). Strict on purpose: a salt, release type
+  or route that differs stops a match. Most medicines get none, and that does not mean no
+  generic exists.
+- **Only Jan Aushadhi:** branded and NPPA ceiling prices have no source we may collect in bulk,
+  so no "saving" is ever calculated.
+
 ## 8. What the site will not say
 
 - A flagged batch is never presented as a verdict on a product or a company.
 - "Not found" is never presented as "safe": most batches are never tested.
 - No manufacturer is called fraudulent; wording is "number of NSQ batches reported".
 - Every view shows the batch number, the alert month and a link to the original CDSCO document.
+- A price is never advice: every price says to ask a doctor or pharmacist before switching.
 
 ## 9. Known limitations
 
