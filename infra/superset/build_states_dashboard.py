@@ -107,6 +107,11 @@ def main() -> None:
                 "metrics": [metric("reports_made_here", "SUM", "Batches reported, made here")],
                 "row_limit": 15,
                 "x_axis_title": "manufacturing state",
+                # Every name under its bar, upright: flat or tilted, ECharts hides all but every
+                # other one at this half-page width to stop them overlapping. Upright names need
+                # room below, hence the margin.
+                "x_axis_label_rotation": 90,
+                "x_axis_title_margin": 125,
                 "y_axis_title": "batches reported",
                 # Sort the bars by value, biggest first. Without `x_axis_sort` naming the metric,
                 # the 15 states the query returns (correctly, the 15 largest) are drawn in
@@ -126,6 +131,11 @@ def main() -> None:
                 "metrics": [metric("reports_tested_here", "SUM", "Batches tested here")],
                 "row_limit": 15,
                 "x_axis_title": "state of the testing laboratory (NOT where it was made)",
+                # Every name under its bar, upright: flat or tilted, ECharts hides all but every
+                # other one at this half-page width to stop them overlapping. Upright names need
+                # room below, hence the margin.
+                "x_axis_label_rotation": 90,
+                "x_axis_title_margin": 125,
                 "y_axis_title": "batches tested",
                 # Sort the bars by value, biggest first. Without `x_axis_sort` naming the metric,
                 # the 15 states the query returns (correctly, the 15 largest) are drawn in
@@ -175,7 +185,8 @@ def main() -> None:
     # without the other.
     made = layout.chart("Batches made in each state", charts["Batches made in each state"])
     tested = layout.chart("Batches tested in each state", charts["Batches tested in each state"])
-    layout.row([(made, 6, 60), (tested, 6, 60)])
+    # Taller than before: the upright state names take ~110 px below the bars.
+    layout.row([(made, 6, 75), (tested, 6, 75)])
     layout.row(
         [
             (

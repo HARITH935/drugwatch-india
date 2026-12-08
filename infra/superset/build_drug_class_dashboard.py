@@ -134,6 +134,10 @@ def main() -> None:
                 # in it.
                 "row_limit": 40,
                 "x_axis_title": "kind of medicine (from a reviewed vocabulary, not from CDSCO)",
+                # Every name under its bar, tilted so they fit: flat, ECharts hides all but every
+                # few to stop them overlapping. Tilted names need room below, hence the margin.
+                "x_axis_label_rotation": 45,
+                "x_axis_title_margin": 150,
                 "y_axis_title": "batches reported",
                 # Without `x_axis_sort` naming the metric, the bars draw alphabetically and the
                 # shape the chart exists to show disappears.
@@ -207,7 +211,8 @@ def main() -> None:
                     charts["Batches reported by kind of medicine"],
                 ),
                 12,
-                60,
+                # Taller than the rest: the tilted class names take ~150 px below the bars.
+                90,
             )
         ]
     )

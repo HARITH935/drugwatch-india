@@ -4500,6 +4500,15 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
       110 s; the rest of the page was there throughout. CI deployed only `api frontend` for this
       push (entry K working as meant); the first login attempt hit the API mid-restart and was
       refused, the next one worked.
+- [x] **N. Every bar on the category charts has its name under it** (2026-12-08)
+    - On the states and kinds-of-medicine charts ECharts drew only every few names, hiding the
+      rest so they would not overlap - so most bars had no visible label.
+    - Kinds of medicine (full width, 27 bars): names tilted 45°, chart made taller (60 -> 90)
+      because the tilted names take ~150 px. States (half width, 15 bars each): tilted names
+      still overlapped at the live page's ~470 px chart width (seen live, not locally - my first
+      screenshots used a wider window), so they stand upright (90°), row 60 -> 75.
+    - Verified live through the website: all 15 state names on both charts, all 27 kinds; 0
+      "no chart definition", 0 Superset errors; "20 charts match the bundle".
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
@@ -4874,3 +4883,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-08 | CI deploys only the services whose build inputs changed since the last green push (all four when unsure); was all four on every push | `.github/scripts/changed_services.sh`, `.github/workflows/lint.yml`, ADR 0021 amendment |
 | 2026-12-08 | Flaky watchlist e2e: the fake backend gave two same-second logins the same token, so they shared a watchlist; every stub token now has a unique `jti` | `frontend/e2e/stub-backend.mjs` |
 | 2026-12-08 | Risk score waits for a sleeping risk service: API adds `temporarilyUnavailable`; the page retries every 5 s for up to 3 min, then offers Try again | `RiskService.java`, `RiskScoreLive.tsx`, `app/api/manufacturers/[id]/risk/route.ts` |
+| 2026-12-08 | Category bar charts show every name: tilted 45° on the full-width kinds-of-medicine chart, upright on the half-width state charts; both taller | `build_drug_class_dashboard.py`, `build_states_dashboard.py` |

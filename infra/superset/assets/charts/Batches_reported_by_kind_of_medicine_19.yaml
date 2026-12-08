@@ -4,7 +4,7 @@ certified_by: null
 certification_details: null
 viz_type: echarts_timeseries_bar
 params:
-  x_axis_title_margin: 30
+  x_axis_title_margin: 150
   y_axis_title_margin: 50
   x_axis: drug_class
   metrics:
@@ -16,6 +16,7 @@ params:
     optionName: metric_findings_sum
   row_limit: 40
   x_axis_title: kind of medicine (from a reviewed vocabulary, not from CDSCO)
+  x_axis_label_rotation: 45
   y_axis_title: batches reported
   x_axis_sort: Batches reported
   x_axis_sort_asc: false
@@ -34,13 +35,14 @@ query_context: '{"datasource": {"id": 10, "type": "table"}, "force": false, "que
   false]], "series_columns": [], "post_processing": [{"operation": "pivot", "options":
   {"index": ["drug_class"], "columns": [], "aggregates": {"Batches reported": {"operator":
   "mean"}}, "drop_missing_columns": false}}, {"operation": "flatten"}]}], "form_data":
-  {"x_axis_title_margin": 30, "y_axis_title_margin": 50, "x_axis": "drug_class", "metrics":
-  [{"expressionType": "SIMPLE", "column": {"column_name": "findings"}, "aggregate":
-  "SUM", "label": "Batches reported", "optionName": "metric_findings_sum"}], "row_limit":
-  40, "x_axis_title": "kind of medicine (from a reviewed vocabulary, not from CDSCO)",
-  "y_axis_title": "batches reported", "x_axis_sort": "Batches reported", "x_axis_sort_asc":
-  false, "rich_tooltip": true, "viz_type": "echarts_timeseries_bar", "datasource":
-  "10__table"}, "result_format": "json", "result_type": "full"}'
+  {"x_axis_title_margin": 150, "y_axis_title_margin": 50, "x_axis": "drug_class",
+  "metrics": [{"expressionType": "SIMPLE", "column": {"column_name": "findings"},
+  "aggregate": "SUM", "label": "Batches reported", "optionName": "metric_findings_sum"}],
+  "row_limit": 40, "x_axis_title": "kind of medicine (from a reviewed vocabulary,
+  not from CDSCO)", "x_axis_label_rotation": 45, "y_axis_title": "batches reported",
+  "x_axis_sort": "Batches reported", "x_axis_sort_asc": false, "rich_tooltip": true,
+  "viz_type": "echarts_timeseries_bar", "datasource": "10__table"}, "result_format":
+  "json", "result_type": "full"}'
 cache_timeout: null
 uuid: 7f5fb2f9-2c66-4e23-9126-a7d4a65e9640
 version: 1.0.0
