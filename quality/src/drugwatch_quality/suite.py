@@ -50,6 +50,7 @@ NEVER_NULL = (
     "source_key", "source_sha256", "source_url", "extraction_method", "source_dataset",
     "alert_month", "row_index", "batch_no", "product_name_raw", "manufacturer_raw",
     "is_spurious", "failure_categories", "also_reported_in",
+    "ingredient_words",  # a list, empty when nothing is left; never missing (ADR 0023)
 )  # fmt: skip
 
 

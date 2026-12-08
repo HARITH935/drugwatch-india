@@ -46,3 +46,15 @@ def test_copy_names_its_columns_in_order():
     assert ", ".join(schema.COLUMNS) in sql
     assert "FROM STDIN" in sql
     assert schema.LOAD_STAMP not in sql  # filled by its DEFAULT, never sent
+
+
+def test_the_jan_aushadhi_table_keeps_prices_exact():
+    assert schema.JAN_AUSHADHI.qualified == "staging.silver_jan_aushadhi"
+    assert schema.JAN_AUSHADHI.columns["mrp"] == "numeric(10,2)"  # not float: 10.32 stays 10.32
+    assert schema.JAN_AUSHADHI.columns["ingredient_words"] == "text[]"
+
+
+def test_every_column_can_be_added_to_an_existing_table():
+    statements = schema.NSQ.add_columns_sql()
+    assert len(statements) == len(schema.COLUMNS)
+    assert all("ADD COLUMN IF NOT EXISTS" in sql for sql in statements)

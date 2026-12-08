@@ -56,6 +56,7 @@ from drugwatch_spark.deduplicate import deduplicate
 from drugwatch_spark.dosage_form import add_dosage_form
 from drugwatch_spark.failure_category import add_failure_categories
 from drugwatch_spark.fix_portal_batch import fix_combined_manufacturer_cells
+from drugwatch_spark.ingredient_words import add_ingredient_words
 from drugwatch_spark.manufacturer_cluster import add_canonical_manufacturer
 from drugwatch_spark.manufacturer_name import add_clean_manufacturer_name
 from drugwatch_spark.manufacturer_review import merges_from_decisions
@@ -94,6 +95,8 @@ SILVER_COLUMNS = [
     "mfg_date_raw", "expiry_date_raw", "mfg_date", "expiry_date", "dates_valid",
     # the medicine
     "product_name_raw", "generic_name", "brand_name", "dosage_form", "strengths",
+    # the name's words without brand, strengths and printing style: price comparison (ADR 0023)
+    "ingredient_words",
     # who made it - or, for a spurious report, the name on the fake pack
     "manufacturer_raw", "manufacturer_name", "manufacturer_address", "manufacturer_canonical",
     "is_spurious", "name_on_pack",
@@ -250,7 +253,10 @@ def build_silver(pdf: DataFrame, portal: DataFrame) -> DataFrame:
         categorised, F.col("manufacturer_name"), merges=merges_from_decisions()
     )
     # Dedup runs LAST: its key uses manufacturer_canonical, which clustering is what produces.
-    return deduplicate(clustered).select(SILVER_COLUMNS)
+    # The ingredient words need the final brand (portal field or split), so they come after it.
+    deduplicated = deduplicate(clustered)
+    name, brand = F.col("product_name_raw"), F.col("brand_name")
+    return add_ingredient_words(deduplicated, name, brand).select(SILVER_COLUMNS)
 
 
 def main() -> None:

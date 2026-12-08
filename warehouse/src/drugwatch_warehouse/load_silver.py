@@ -86,50 +86,54 @@ def to_postgres_value(value: Any, pg_type: str) -> Any:
     return value
 
 
-def check_columns(frame: pd.DataFrame) -> None:
+def check_columns(frame: pd.DataFrame, table: schema.Table = schema.NSQ) -> None:
     """Refuse to load a frame whose columns are not exactly the ones staging expects.
 
     A silver schema change should stop the pipeline, not quietly load 31 of 32 columns or write
     a new column into nothing."""
-    expected, actual = set(schema.COLUMNS), set(frame.columns)
+    expected, actual = set(table.columns), set(frame.columns)
     missing, extra = sorted(expected - actual), sorted(actual - expected)
     if missing or extra:
         raise ValueError(
-            f"silver does not match {schema.QUALIFIED}: "
+            f"silver does not match {table.qualified}: "
             f"missing {missing or 'nothing'}, unexpected {extra or 'nothing'}"
         )
 
 
-def rows_for_copy(frame: pd.DataFrame) -> Iterator[Sequence[Any]]:
+def rows_for_copy(frame: pd.DataFrame, table: schema.Table = schema.NSQ) -> Iterator[Sequence[Any]]:
     """Every row as a tuple in COPY's column order, converted for Postgres.
 
     A generator, not a list: COPY streams, so the whole converted table never exists at once."""
-    ordered = frame[list(schema.COLUMNS)]
-    types = list(schema.COLUMNS.values())
+    ordered = frame[list(table.columns)]
+    types = list(table.columns.values())
     for row in ordered.itertuples(index=False, name=None):
         yield tuple(
             to_postgres_value(value, pg_type) for value, pg_type in zip(row, types, strict=True)
         )
 
 
-def load(frame: pd.DataFrame, connection: psycopg.Connection) -> int:
+def load(
+    frame: pd.DataFrame, connection: psycopg.Connection, table: schema.Table = schema.NSQ
+) -> int:
     """Replace the staging table's contents with `frame`, in one transaction. Returns the count.
 
     The caller owns the transaction (psycopg commits when its `connect()` block exits), so a
     raise anywhere in here rolls back the TRUNCATE as well as the COPY."""
-    check_columns(frame)
+    check_columns(frame, table)
     if frame.empty:
         raise ValueError("refusing to load: silver is empty (this would wipe the staging table)")
 
     with connection.cursor() as cursor:
         cursor.execute(schema.create_schema_sql())
-        cursor.execute(schema.create_table_sql())
-        cursor.execute(f"TRUNCATE {schema.QUALIFIED}")
-        with cursor.copy(schema.copy_sql()) as copy:
-            for row in rows_for_copy(frame):
+        cursor.execute(table.create_table_sql())
+        for statement in table.add_columns_sql():  # a column silver gained since the table was made
+            cursor.execute(statement)
+        cursor.execute(f"TRUNCATE {table.qualified}")
+        with cursor.copy(table.copy_sql()) as copy:
+            for row in rows_for_copy(frame, table):
                 copy.write_row(row)
         # noqa S608: no user input anywhere near this - the table name is a module constant.
-        cursor.execute(f"SELECT count(*) FROM {schema.QUALIFIED}")  # noqa: S608
+        cursor.execute(f"SELECT count(*) FROM {table.qualified}")  # noqa: S608
         loaded = cursor.fetchone()[0]
 
     # Counted inside the same transaction: if COPY lost rows, nothing is committed.

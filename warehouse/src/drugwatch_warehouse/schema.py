@@ -21,6 +21,8 @@ schema change (Phase 3 gains or renames a column) fails this load loudly instead
 loading 31 of 32 columns - same reasoning as the restated vocabularies in the GE suite.
 """
 
+from dataclasses import dataclass
+
 SCHEMA = "staging"
 TABLE = "silver_nsq"
 QUALIFIED = f"{SCHEMA}.{TABLE}"
@@ -53,6 +55,7 @@ COLUMNS: dict[str, str] = {
     "brand_name": "text",
     "dosage_form": "text",
     "strengths": "text[]",  # every strength the name prints, as printed
+    "ingredient_words": "text[]",  # the name minus brand/strength/style: price match (ADR 0023)
     # who made it - or, for a spurious report, the name printed on the fake pack
     "manufacturer_raw": "text",
     "manufacturer_name": "text",
@@ -73,22 +76,76 @@ COLUMNS: dict[str, str] = {
 LOAD_STAMP = "loaded_at"
 
 
+@dataclass(frozen=True)
+class Table:
+    """One staging table: its name and its columns. Two exist - CDSCO silver and, since the
+    price comparison (ADR 0023), the Jan Aushadhi product list - loaded the same way."""
+
+    name: str
+    columns: dict[str, str]
+
+    @property
+    def qualified(self) -> str:
+        return f"{SCHEMA}.{self.name}"
+
+    def create_table_sql(self) -> str:
+        """CREATE TABLE IF NOT EXISTS, one column per line."""
+        columns = [f"    {name} {pg_type}" for name, pg_type in self.columns.items()]
+        columns.append(f"    {LOAD_STAMP} timestamptz NOT NULL DEFAULT now()")
+        body = ",\n".join(columns)
+        return f"CREATE TABLE IF NOT EXISTS {self.qualified} (\n{body}\n)"
+
+    def add_columns_sql(self) -> list[str]:
+        """ADD COLUMN IF NOT EXISTS for every column. CREATE TABLE IF NOT EXISTS leaves a table
+        that already exists untouched, so a column silver gained later (ingredient_words) would
+        never arrive; this adds it, and is a no-op for every column already there."""
+        return [
+            f"ALTER TABLE {self.qualified} ADD COLUMN IF NOT EXISTS {name} {pg_type}"
+            for name, pg_type in self.columns.items()
+        ]
+
+    def copy_sql(self) -> str:
+        """COPY ... FROM STDIN: Postgres' bulk path, one stream instead of one INSERT per row.
+
+        The column list is named explicitly so the load does not depend on the table's column
+        order (which changes the day someone adds a column)."""
+        return f"COPY {self.qualified} ({', '.join(self.columns)}) FROM STDIN"
+
+
+# The Jan Aushadhi product list (spark/.../jan_aushadhi_silver.py). `mrp` is numeric, not
+# float: a price is an exact decimal, and 10.32 must not come back as 10.319999.
+JAN_AUSHADHI_COLUMNS: dict[str, str] = {
+    "source_key": "text",
+    "source_sha256": "text",
+    "source_url": "text",
+    "snapshot_month": "text",  # 'YYYY-MM' the list was collected in
+    "fetched_at": "text",
+    "row_index": "integer",
+    "extraction_method": "text",
+    "drug_code": "text",  # PMBI's own product code
+    "product_id": "text",
+    "generic_name": "text",
+    "group_name": "text",
+    "unit_size": "text",  # the pack the MRP is for
+    "mrp": "numeric(10,2)",  # NULL = PMBI hasn't published a price (never 0)
+    "is_listed": "boolean",
+    "dosage_form": "text",
+    "strengths": "text[]",
+    "ingredient_words": "text[]",
+}
+
+NSQ = Table(TABLE, COLUMNS)
+JAN_AUSHADHI = Table("silver_jan_aushadhi", JAN_AUSHADHI_COLUMNS)
+
+
 def create_schema_sql() -> str:
     return f"CREATE SCHEMA IF NOT EXISTS {SCHEMA}"
 
 
 def create_table_sql() -> str:
-    """CREATE TABLE IF NOT EXISTS for the staging table, one column per line."""
-    columns = [f"    {name} {pg_type}" for name, pg_type in COLUMNS.items()]
-    columns.append(f"    {LOAD_STAMP} timestamptz NOT NULL DEFAULT now()")
-    body = ",\n".join(columns)
-    return f"CREATE TABLE IF NOT EXISTS {QUALIFIED} (\n{body}\n)"
+    """The CDSCO staging table's CREATE TABLE (kept for the callers that predate Table)."""
+    return NSQ.create_table_sql()
 
 
 def copy_sql() -> str:
-    """COPY ... FROM STDIN: Postgres' bulk path, one stream instead of one INSERT per row.
-
-    The column list is named explicitly so the load does not depend on the table's column order
-    (which would change the day someone adds a column in the middle)."""
-    names = ", ".join(COLUMNS)
-    return f"COPY {QUALIFIED} ({names}) FROM STDIN"
+    return NSQ.copy_sql()

@@ -48,6 +48,7 @@ from drugwatch_spark.failure_category import (
     SPURIOUS_CATEGORY,
 )
 from drugwatch_spark.fix_portal_batch import SPLIT_FIELDS, split_combined_cell
+from drugwatch_spark.ingredient_words import ingredient_words
 from drugwatch_spark.manufacturer_cluster import cluster_variants
 from drugwatch_spark.manufacturer_name import clean_manufacturer_name
 from drugwatch_spark.manufacturer_review import merges_from_decisions
@@ -394,7 +395,12 @@ def build_silver(pdf: pd.DataFrame, portal: pd.DataFrame) -> pd.DataFrame:
     )
     categorised = add_failure_categories(rows)
     clustered = add_canonical_manufacturer(categorised)
-    return deduplicate(clustered)[SILVER_COLUMNS].reset_index(drop=True)
+    frame = deduplicate(clustered)
+    frame["ingredient_words"] = [  # ingredient_words.py's function itself, as for strengths
+        ingredient_words(name, brand)
+        for name, brand in zip(frame["product_name_raw"], frame["brand_name"], strict=True)
+    ]
+    return frame[SILVER_COLUMNS].reset_index(drop=True)
 
 
 def read_bronze(path: str, env=None, partitioning: str | None = None) -> pd.DataFrame:

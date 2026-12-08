@@ -140,20 +140,20 @@ def test_the_environment_wins_over_the_defaults():
 
 
 @pytest.mark.integration
-def test_a_row_survives_copy_into_a_real_postgres(postgres_connection, monkeypatch):
+def test_a_row_survives_copy_into_a_real_postgres(postgres_connection):
     """COPY the row in and read it back: this is what proves the type adaptation works.
 
     Loads into its own table, not the real staging one, so running the tests never disturbs
     whatever the last real load left behind."""
-    monkeypatch.setattr(schema, "QUALIFIED", f"{schema.SCHEMA}.silver_nsq_pytest")
+    table = schema.Table("silver_nsq_pytest", schema.COLUMNS)
     frame = silver_like(page=3.0, also_reported_in=["raw/a.pdf", "raw/b.pdf"])
     try:
-        assert load(frame, postgres_connection) == 1
+        assert load(frame, postgres_connection, table) == 1
         with postgres_connection.cursor() as cursor:
             cursor.execute(
                 f"SELECT batch_no, page, mfg_date, is_spurious, failure_categories, "  # noqa: S608
                 f"also_reported_in, strengths, dates_valid, remarks, loaded_at "
-                f"FROM {schema.QUALIFIED}"
+                f"FROM {table.qualified}"
             )
             (
                 batch_no, page, mfg_date, is_spurious,
@@ -171,17 +171,37 @@ def test_a_row_survives_copy_into_a_real_postgres(postgres_connection, monkeypat
         assert loaded_at is not None  # filled by its DEFAULT, never sent by COPY
     finally:
         with postgres_connection.cursor() as cursor:
-            cursor.execute(f"DROP TABLE IF EXISTS {schema.QUALIFIED}")
+            cursor.execute(f"DROP TABLE IF EXISTS {table.qualified}")
 
 
 @pytest.mark.integration
-def test_loading_twice_leaves_one_copy(postgres_connection, monkeypatch):
+def test_loading_twice_leaves_one_copy(postgres_connection):
     """Idempotence, which Phase 5's DAG depends on: a re-run replaces, never appends."""
-    monkeypatch.setattr(schema, "QUALIFIED", f"{schema.SCHEMA}.silver_nsq_pytest")
+    table = schema.Table("silver_nsq_pytest", schema.COLUMNS)
     frame = silver_like()
     try:
-        load(frame, postgres_connection)
-        assert load(frame, postgres_connection) == 1
+        load(frame, postgres_connection, table)
+        assert load(frame, postgres_connection, table) == 1
     finally:
         with postgres_connection.cursor() as cursor:
-            cursor.execute(f"DROP TABLE IF EXISTS {schema.QUALIFIED}")
+            cursor.execute(f"DROP TABLE IF EXISTS {table.qualified}")
+
+
+@pytest.mark.integration
+def test_a_column_silver_gains_later_is_added_to_an_existing_table(postgres_connection):
+    """CREATE TABLE IF NOT EXISTS leaves an old table as it was; ADD COLUMN IF NOT EXISTS is
+    what lets ingredient_words reach a staging table made before it existed."""
+    old = schema.Table("silver_nsq_pytest", {k: v for k, v in schema.COLUMNS.items()
+                                             if k != "ingredient_words"})  # fmt: skip
+    table = schema.Table("silver_nsq_pytest", schema.COLUMNS)
+    try:
+        with postgres_connection.cursor() as cursor:
+            cursor.execute(schema.create_schema_sql())
+            cursor.execute(old.create_table_sql())
+        assert load(silver_like(ingredient_words=["paracetamol"]), postgres_connection, table) == 1
+        with postgres_connection.cursor() as cursor:
+            cursor.execute(f"SELECT ingredient_words FROM {table.qualified}")  # noqa: S608
+            assert cursor.fetchone()[0] == ["paracetamol"]
+    finally:
+        with postgres_connection.cursor() as cursor:
+            cursor.execute(f"DROP TABLE IF EXISTS {table.qualified}")

@@ -38,6 +38,7 @@ GOOD = {
     "name_on_pack": None,
     "failure_reason": "Dissolution",
     "failure_categories": ["Dissolution"],
+    "ingredient_words": ["paracetamol"],
 }
 
 
