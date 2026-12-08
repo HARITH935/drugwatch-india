@@ -159,6 +159,56 @@ export function searchDrugs(q: string, accessToken: string, limit = 20): Promise
   return backendGet<DrugSearchResult>(`/api/v1/drugs/search?${query}`, authHeaders(accessToken));
 }
 
+// --- Jan Aushadhi prices (ADR 0023) ------------------------------------------------------------
+
+/** JanAushadhiPrice.java: one Jan Aushadhi product and its MRP, as PMBI lists it. */
+export type JanAushadhiPrice = {
+  code: string; // PMBI's own product code
+  productName: string;
+  group: string | null; // PMBI's therapeutic group
+  packSize: string | null; // the pack the MRP is for: "10's", "100 ml"
+  mrp: number; // rupees for one pack; never 0 (an unpublished price has no row)
+  snapshotMonth: string;
+};
+
+/** PriceService.DrugPrices (GET /api/v1/prices/drugs/{id}) */
+export type DrugPrices = {
+  drugId: string;
+  matches: JanAushadhiPrice[];
+  snapshotMonth: string | null;
+  note: string; // exact-match rule and "no match is not no generic" - rendered verbatim
+  source: string; // PMBI credit - rendered verbatim
+  sourceUrl: string;
+  disclaimer: string; // "ask a doctor or pharmacist" - rendered verbatim
+};
+
+/** PriceService.PriceSearchResult (GET /api/v1/prices/compare) */
+export type PriceSearchResult = {
+  query: string;
+  matches: JanAushadhiPrice[];
+  snapshotMonth: string | null;
+  note: string;
+  source: string;
+  sourceUrl: string;
+  disclaimer: string;
+};
+
+export function getDrugPrices(drugId: string, accessToken: string): Promise<DrugPrices> {
+  return backendGet<DrugPrices>(
+    `/api/v1/prices/drugs/${encodeURIComponent(drugId)}`,
+    authHeaders(accessToken),
+  );
+}
+
+export function comparePrices(
+  salt: string,
+  accessToken: string,
+  limit = 20,
+): Promise<PriceSearchResult> {
+  const query = new URLSearchParams({ salt, limit: String(limit) });
+  return backendGet<PriceSearchResult>(`/api/v1/prices/compare?${query}`, authHeaders(accessToken));
+}
+
 /** ManufacturerService.Manufacturer */
 export type Manufacturer = {
   manufacturerId: string;

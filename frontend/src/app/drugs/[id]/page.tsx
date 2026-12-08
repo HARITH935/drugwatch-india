@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
 import { DrugPageView } from "@/components/DrugPageView";
-import { BackendError, getDrug } from "@/lib/backend";
+import { JanAushadhiPrices } from "@/components/JanAushadhiPrices";
+import { BackendError, type DrugPrices, getDrug, getDrugPrices } from "@/lib/backend";
 import { requireReader } from "@/lib/session";
 
 export default async function DrugPage({ params }: PageProps<"/drugs/[id]">) {
@@ -12,11 +13,21 @@ export default async function DrugPage({ params }: PageProps<"/drugs/[id]">) {
   await connection(); // per-request: never cached in Next.js (ADR 0020) - Spring owns that cache
   let page = null;
   let error: BackendError | null = null;
-  try {
-    page = await getDrug(id, token);
-  } catch (caught) {
-    if (!(caught instanceof BackendError)) throw caught;
-    error = caught;
+  // Both at once. The prices are extra: if they fail, the alert history still shows (ADR 0023).
+  const [drug, prices] = await Promise.allSettled([getDrug(id, token), getDrugPrices(id, token)]);
+  if (drug.status === "fulfilled") {
+    page = drug.value;
+  } else {
+    if (!(drug.reason instanceof BackendError)) throw drug.reason;
+    error = drug.reason;
+  }
+  let janAushadhi: DrugPrices | null = null;
+  if (prices.status === "fulfilled") {
+    janAushadhi = prices.value;
+  } else if (!(prices.reason instanceof BackendError)) {
+    throw prices.reason;
+  } else {
+    console.error(prices.reason.message);
   }
 
   if (error?.status === 404) {
@@ -35,7 +46,18 @@ export default async function DrugPage({ params }: PageProps<"/drugs/[id]">) {
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
-      <DrugPageView page={page} />
+      <DrugPageView
+        page={page}
+        prices={
+          janAushadhi ? (
+            <JanAushadhiPrices prices={janAushadhi} />
+          ) : (
+            <p role="status" className="text-sm text-muted-foreground">
+              Jan Aushadhi prices are unavailable right now.
+            </p>
+          )
+        }
+      />
     </main>
   );
 }

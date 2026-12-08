@@ -32,6 +32,11 @@ export function formatCount(n: number): string {
   return n.toLocaleString("en-IN");
 }
 
+/** A price in rupees, Indian style: 12.5 -> "₹12.50", 1218 -> "₹1,218.00". */
+export function formatRupees(amount: number): string {
+  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(amount);
+}
+
 /** "1 batch" / "330 batches". */
 export function batches(n: number): string {
   return `${formatCount(n)} ${n === 1 ? "batch" : "batches"}`;

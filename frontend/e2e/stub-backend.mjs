@@ -16,6 +16,8 @@ const ROUTES = {
     "/api/v1/batches/search": (query) => batchSearch(query),
     "/api/v1/drugs/d1": () => [200, fixture("drug-page.json")],
     "/api/v1/drugs/search": (query) => drugSearch(query),
+    "/api/v1/prices/drugs/d1": () => [200, fixture("drug-prices.json")],
+    "/api/v1/prices/compare": (query) => priceSearch(query),
     // Listed before the /manufacturers/{id} pattern below matters: exact routes are tried first.
     "/api/v1/manufacturers/search": (query) => manufacturerSearch(query),
     "/api/v1/manufacturers/m1": () => [200, fixture("manufacturer-page.json")],
@@ -128,7 +130,7 @@ function refusedUnlessConfirmed(request) {
   return null;
 }
 
-const DATA_PATHS = /^\/api\/v1\/(alerts|batches|drugs|manufacturers|dashboards)(\/|$)/;
+const DATA_PATHS = /^\/api\/v1\/(alerts|batches|drugs|manufacturers|dashboards|prices)(\/|$)/;
 
 function tokens(email) {
   const expiresInSeconds = 900; // AccessTokens.LIFETIME
@@ -257,6 +259,16 @@ function drugSearch(query) {
       disclaimer: "Not medical advice. Data from CDSCO public alerts.",
     },
   ];
+}
+
+function priceSearch(query) {
+  const salt = query.get("salt") ?? "";
+  if (salt.trim().length < 3) return problem(400, "Invalid request");
+  const prices = fixture("drug-prices.json");
+  const matches = salt.toLowerCase().includes("zyntophil") ? prices.matches : [];
+  const { snapshotMonth, source, sourceUrl, disclaimer } = prices;
+  const note = "Matched by name only.";
+  return [200, { query: salt, matches, snapshotMonth, note, source, sourceUrl, disclaimer }];
 }
 
 function manufacturerSearch(query) {

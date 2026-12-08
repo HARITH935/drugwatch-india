@@ -103,3 +103,26 @@ test("the risk-score retry address returns the backend's answer to a signed-in r
   expect(body.score).toBe(0.42);
   expect(body.temporarilyUnavailable).toBe(false);
 });
+
+// ADR 0023: the Jan Aushadhi section, with every caveat the API sends, on the drug page.
+test("a drug page lists its exact Jan Aushadhi matches with their source", async ({ page }) => {
+  await page.goto("/drugs/d1");
+
+  const section = page.getByRole("region", {
+    name: "Jan Aushadhi medicines with the same ingredients and strength",
+  });
+  await expect(section.getByText("Zyntophil Tablets IP 500 mg")).toBeVisible();
+  await expect(section.getByText("₹12.50")).toBeVisible();
+  await expect(section.getByRole("link", { name: /PMBI/ })).toHaveAttribute(
+    "href",
+    "https://janaushadhi.gov.in/product-portfolio/product-mrp-list",
+  );
+  await expect(section.getByText(/ask a doctor or pharmacist/)).toBeVisible();
+});
+
+test("the name search finds Jan Aushadhi medicines too", async ({ page }) => {
+  await page.goto("/search?q=zyntophil");
+
+  await expect(page.getByRole("heading", { name: "Jan Aushadhi medicines (1)" })).toBeVisible();
+  await expect(page.getByText("Matched by name only.")).toBeVisible();
+});

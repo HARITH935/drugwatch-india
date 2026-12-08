@@ -1,10 +1,14 @@
+import type { ReactNode } from "react";
+
 import type { DrugPage } from "@/lib/backend";
 import { formatAlertMonth } from "@/lib/format";
 import { Badge } from "@/components/ui/Badge";
 
 import { FindingCard } from "./FindingCard";
 
-export function DrugPageView({ page }: { page: DrugPage }) {
+// `prices` is the Jan Aushadhi section (ADR 0023), passed in rather than fetched here so this
+// view stays a pure render of what the API sent.
+export function DrugPageView({ page, prices }: { page: DrugPage; prices?: ReactNode }) {
   const { drug } = page;
   const sameMonth = drug.firstAlertMonth === drug.lastAlertMonth;
 
@@ -40,6 +44,8 @@ export function DrugPageView({ page }: { page: DrugPage }) {
         </p>
         <p>{page.meaning}</p>
       </header>
+
+      {prices}
 
       <section className="space-y-4">
         {page.findings.map((finding, index) => (

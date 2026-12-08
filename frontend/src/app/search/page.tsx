@@ -2,12 +2,15 @@ import Link from "next/link";
 import { connection } from "next/server";
 
 import { BatchSearchForm } from "@/components/BatchSearchForm";
+import { PriceList, PriceNotes } from "@/components/JanAushadhiPrices";
 import { NameSearchForm } from "@/components/NameSearchForm";
 import { Badge } from "@/components/ui/Badge";
 import {
   BackendError,
+  comparePrices,
   type DrugSearchResult,
   type ManufacturerSearchResult,
+  type PriceSearchResult,
   searchDrugs,
   searchManufacturers,
 } from "@/lib/backend";
@@ -46,19 +49,20 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 async function NameResults({ q, token }: { q: string; token: string }) {
   await connection(); // per-request: never cached in Next.js (ADR 0020) - Spring owns that cache
 
-  // Both at once, and each on its own: if one search is down, the other's results still show.
-  const [drugs, companies] = await Promise.allSettled([
+  // All at once, and each on its own: if one search is down, the others' results still show.
+  const [drugs, companies, prices] = await Promise.allSettled([
     searchDrugs(q, token),
     searchManufacturers(q, token),
+    comparePrices(q, token),
   ]);
-  for (const outcome of [drugs, companies]) {
+  for (const outcome of [drugs, companies, prices]) {
     // Only the backend's own errors are shown as a message; anything else is a bug - let it throw.
     if (outcome.status === "rejected" && !(outcome.reason instanceof BackendError)) {
       throw outcome.reason;
     }
   }
-  // Both refuse a query under 3 characters with a 400; say that once, not twice.
-  const tooShort = [drugs, companies].some(
+  // All refuse a query under 3 characters with a 400; say that once, not three times.
+  const tooShort = [drugs, companies, prices].some(
     (outcome) => outcome.status === "rejected" && (outcome.reason as BackendError).status === 400,
   );
   if (tooShort) {
@@ -77,6 +81,33 @@ async function NameResults({ q, token }: { q: string; token: string }) {
       ) : (
         <Unavailable what="Company search" />
       )}
+      {prices.status === "fulfilled" ? (
+        <PriceMatches q={q} results={prices.value} />
+      ) : (
+        <Unavailable what="Jan Aushadhi price search" />
+      )}
+    </div>
+  );
+}
+
+// Jan Aushadhi products by name (ADR 0023). Name only, so the note asks the reader to check the
+// strength and form; the exact matches live on each medicine's own page.
+function PriceMatches({ q, results }: { q: string; results: PriceSearchResult }) {
+  return (
+    <div className="space-y-2">
+      <h3 className="font-semibold">Jan Aushadhi medicines ({results.matches.length})</h3>
+      {results.matches.length === 0 ? (
+        <p>No Jan Aushadhi medicine name matched &ldquo;{q}&rdquo;.</p>
+      ) : (
+        <PriceList prices={results.matches} />
+      )}
+      <PriceNotes
+        note={results.note}
+        source={results.source}
+        sourceUrl={results.sourceUrl}
+        snapshotMonth={results.snapshotMonth}
+        disclaimer={results.disclaimer}
+      />
     </div>
   );
 }

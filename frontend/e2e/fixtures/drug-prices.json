@@ -1,0 +1,18 @@
+{
+  "drugId": "d1",
+  "matches": [
+    {
+      "code": "101",
+      "productName": "Zyntophil Tablets IP 500 mg",
+      "group": "Analgesic",
+      "packSize": "10's",
+      "mrp": 12.5,
+      "snapshotMonth": "2026-12"
+    }
+  ],
+  "snapshotMonth": "2026-12",
+  "note": "Shown only where the ingredients, dosage form and strength are exactly the same as printed. No match here does not mean no Jan Aushadhi generic exists: check the full list at the source.",
+  "source": "Pharmaceuticals & Medical Devices Bureau of India (PMBI), Jan Aushadhi Product & MRP List",
+  "sourceUrl": "https://janaushadhi.gov.in/product-portfolio/product-mrp-list",
+  "disclaimer": "Not medical advice. Prices are for information only: ask a doctor or pharmacist before changing any medicine."
+}
