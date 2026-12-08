@@ -21,6 +21,9 @@ jobs:
       - name: Repo hygiene checks
         run: bash .github/scripts/repo-checks.sh
 
+      - name: Test which services a change redeploys
+        run: bash .github/scripts/test_changed_services.sh
+
       # infra/ holds Python that no uv project owns (Superset provisioning, ADR 0013-era scripts),
       # so the per-project matrix below never sees it. uvx runs a pinned ruff without installing
       # a project: without this step these files were linted by hand, which is to say not at all.
@@ -229,14 +232,42 @@ jobs:
   # rather than ignored, and a hook that answers anything but 2xx fails the job: a revoked or
   # mistyped URL would otherwise 404 quietly and leave production a commit behind with a green
   # tick next to it.
+  #
+  # Only the services whose files changed since the last successful deploy are restarted
+  # (.github/scripts/changed_services.sh). On Render's free plan every restart costs free hours
+  # and a cold start, and a website-only change used to restart all four.
   deploy:
     needs: [repo-checks, python, dbt, backend, frontend, publish-api-image]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # to look up this workflow's last successful run
     steps:
-      - name: Start a deployment for each service
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # every commit, so any earlier one can be compared with this one
+          filter: blob:none # ...but only commits and file lists, not every old file's contents
+
+      # The base is the commit of this workflow's last fully green push to main - the last one
+      # whose deploy job succeeded - not simply the previous push, which may have failed its tests
+      # and deployed nothing. This run is still in progress, so it never finds itself.
+      - name: Work out which services changed since the last successful deploy
+        id: changes
         env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=$(gh run list --workflow lint.yml --branch main --event push --status success \
+                   --limit 1 --json headSha --jq '.[0].headSha // ""' || true)
+          echo "last successful deploy: ${base:-none found}"
+          services=$(bash .github/scripts/changed_services.sh "$base" "$GITHUB_SHA")
+          echo "services to deploy: ${services:-none}"
+          echo "services=$services" >> "$GITHUB_OUTPUT"
+
+      - name: Start a deployment for each changed service
+        env:
+          SERVICES: ${{ steps.changes.outputs.services }}
           RISK_HOOK: ${{ secrets.RENDER_RISK_DEPLOY_HOOK }}
           SUPERSET_HOOK: ${{ secrets.RENDER_SUPERSET_DEPLOY_HOOK }}
           API_HOOK: ${{ secrets.RENDER_API_DEPLOY_HOOK }}
@@ -244,16 +275,23 @@ jobs:
         run: |
           set -u
           configured=0
+          deployed=0
           failed=0
 
           call() {
-            name="$1"
-            url="$2"
+            key="$1"
+            name="$2"
+            url="$3"
+            [ -z "$url" ] || configured=$((configured + 1))
+            case " $SERVICES " in
+              *" $key "*) ;;
+              *) echo "- $name: unchanged since the last deploy - left running"; return 0 ;;
+            esac
             if [ -z "$url" ]; then
               echo "~ $name: NOT CONFIGURED (no deploy hook secret) - nothing deployed"
               return 0
             fi
-            configured=$((configured + 1))
+            deployed=$((deployed + 1))
             # -X POST: both Render's and Vercel's hooks start a deployment on POST.
             status=$(curl -sS -o /tmp/hook-body -w '%{http_code}' -X POST "$url" || echo 000)
             if [ "${status#2}" = "$status" ]; then
@@ -267,10 +305,10 @@ jobs:
             fi
           }
 
-          call "risk service (Render)" "${RISK_HOOK:-}"
-          call "superset (Render)"     "${SUPERSET_HOOK:-}"
-          call "api (Render)"          "${API_HOOK:-}"
-          call "frontend (Vercel)"     "${FRONTEND_HOOK:-}"
+          call risk     "risk service (Render)" "${RISK_HOOK:-}"
+          call superset "superset (Render)"     "${SUPERSET_HOOK:-}"
+          call api      "api (Render)"          "${API_HOOK:-}"
+          call frontend "frontend (Vercel)"     "${FRONTEND_HOOK:-}"
 
           echo
           if [ "$configured" -eq 0 ]; then
@@ -279,4 +317,4 @@ jobs:
             exit 1
           fi
           [ "$failed" -eq 0 ] || exit 1
-          echo "$configured service(s) asked to deploy; $((4 - configured)) still unconfigured."
+          echo "$deployed service(s) asked to deploy; $((4 - configured)) still unconfigured."

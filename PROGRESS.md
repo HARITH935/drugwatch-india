@@ -4454,6 +4454,21 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
     - Seen, not fixed: on the category bar charts (states, kinds of medicine) ECharts shows only
       every few names under the bars, to stop them overlapping. The table beside each chart and
       the hover tooltip give every name.
+- [x] **K. A push redeploys only the services whose files changed** (2026-12-08; ADR 0021
+      amendment)
+    - Every green push used to restart all four services, so a website-only change also cost
+      Superset and the risk service free hours and a cold start (see H's note).
+    - New `.github/scripts/changed_services.sh`: lists the files changed since the **last fully
+      green push to main** (not the previous push, which may have failed and deployed nothing)
+      and names the services whose build reads them. No base found, or one the clone lacks ->
+      all four. The deploy job calls only those hooks and says "unchanged - left running" for
+      the rest.
+    - Tests: `test_changed_services.sh` (in CI's repo-checks job) builds a throwaway repo, 10
+      cases, all pass. Removing `--no-renames` from a copy made the "file moved out of
+      backend/" case fail, so the test does catch it.
+    - On real history: the frame-ancestors fix -> superset + frontend; the search page ->
+      frontend; today's two dashboard fixes -> nothing (they went live through
+      `provision_render.sh`, yet each one had restarted all four).
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
@@ -4825,3 +4840,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-07 | Live dashboards were empty: `SITE_URL` was never set on Superset's Render service, so frame-ancestors named localhost. Set it; production Superset now refuses to start without it; the iframe is sized | `superset_config.py`, `DashboardEmbed.tsx` |
 | 2026-12-08 | Live dashboards showed every chart twice: chart slots now carry the chart's uuid, export refuses a doubled layout, and provisioning overwrites existing charts (import-dashboards never did). Dashboard texts state no counts that go stale | `dashboards.py`, `export_assets.py`, `overwrite_charts.py`, `provision_render.sh` |
 | 2026-12-08 | Axis titles were drawn on the axis numbers: every chart with an axis title now gets 30/50 px gaps by default (`ensure_chart`); two titles shortened or corrected | `dashboards.py`, `build_states_dashboard.py`, `build_spurious_dashboard.py` |
+| 2026-12-08 | CI deploys only the services whose build inputs changed since the last green push (all four when unsure); was all four on every push | `.github/scripts/changed_services.sh`, `.github/workflows/lint.yml`, ADR 0021 amendment |

@@ -166,3 +166,30 @@ Airflow if it crashes. With `catchup=False`, Airflow 3's `CronTriggerTimetable` 
 recent missed 10th once when the scheduler starts (read in its `next_dagrun_info`, then seen
 live), so a Mac that was off on the 10th updates the site at the next login. What remains true:
 nothing runs while the Mac is off or asleep, and an update lands only when Harith next uses it.
+
+## Amendment, 2026-12-08 (after launch): deploy only the services that changed
+
+The deploy job used to call all four deploy hooks on every green push to main. On Render's free
+plan each restart costs free instance hours and leaves the next visitor a cold start, so a
+website-only change also restarted Superset and the risk service - six to eight times on a busy
+day.
+
+**Now the job restarts only the services whose build inputs changed** since the commit of the last
+fully green push to main (found with `gh run list`), listed by
+`.github/scripts/changed_services.sh`: `ml/`, `ml-serving/`, `infra/ml-serving/` for the risk
+service; `infra/superset/Dockerfile.render` and `superset_config.py` for Superset (its dashboards
+live in its metadata database and go live through `provision_render.sh`, not a deploy);
+`backend/` for the API; `frontend/` for the website.
+
+- **Compared with the last successful deploy, not the previous push.** A push that fails its tests
+  deploys nothing, so the next green push must carry its changes out too.
+- **When in doubt, everything deploys**: no earlier green run, or a base commit the clone does not
+  have. An extra deploy costs minutes; a missed one leaves production on old code behind a green
+  tick, which is the failure this ADR's "a failing test can never deploy" was written against.
+- **Renames count on both sides** (`git diff --no-renames`), so moving a file out of `backend/`
+  still redeploys the API.
+- The API image is still built and published on every green push. Only the restart is skipped.
+- The path lists must follow the Dockerfiles. A new `COPY` of an unlisted path would never trigger
+  a deploy, so each list sits next to a comment naming the Dockerfile it mirrors.
+- `test_changed_services.sh` (CI's repo-checks job) builds a throwaway git repo and checks ten
+  cases. Removing `--no-renames` makes the rename case fail.
