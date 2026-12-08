@@ -4495,6 +4495,11 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
       (wakes then scores; network error / 503 count as waking; gives up then Try again; stops on
       401); 2 new e2e (a signed-in reader gets the score from the new route, a stranger gets 401).
       Full e2e 142 pass.
+    - **Verified live** (signed in as the E2E reader, risk service asleep): "Starting the risk
+      model…" at 7 s, 11 retries from the browser (all 200), the score and its explanation at
+      110 s; the rest of the page was there throughout. CI deployed only `api frontend` for this
+      push (entry K working as meant); the first login attempt hit the API mid-restart and was
+      refused, the next one worked.
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
