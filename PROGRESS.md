@@ -4469,7 +4469,6 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
     - On real history: the frame-ancestors fix -> superset + frontend; the search page ->
       frontend; today's two dashboard fixes -> nothing (they went live through
       `provision_render.sh`, yet each one had restarted all four).
-
 - [x] **L. The flaky watchlist e2e test: two logins got the same token** (2026-12-08)
     - The e2e fake backend (`frontend/e2e/stub-backend.mjs`) built each access token from the
       email and the current second only. The desktop and mobile runs log in as the same test
@@ -4479,6 +4478,7 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
     - **Proven:** the watchlist spec 80 times (8 repeats x 5 tests x desktop + mobile, 4 workers,
       no retries): old fake backend 4 and 6 failures in two runs, fixed 0 of 80. The full e2e
       suite still passes (138; the 24 live-site tests skip locally as always).
+
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
 
