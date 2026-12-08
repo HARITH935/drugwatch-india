@@ -24,7 +24,6 @@ position:
     - ROW-3
     - ROW-4
     - ROW-5
-    - ROW-N-WOQYQDX6
   HEADER_ID:
     type: HEADER
     id: HEADER_ID
@@ -54,25 +53,25 @@ position:
         risen, but so has the
 
         number of laboratories reporting them - across years the two track each other
-        almost exactly
+        almost exactly. What
 
-        (r = 0.964). What grew fastest is testing, not failure.
+        grew fastest is testing, not failure.
 
 
-        **A ranking is not a list of the worst companies.** 58% of the 2,609 manufacturers
-        in this archive
+        **A ranking is not a list of the worst companies.** More than half of the
+        manufacturers in this
 
-        appear exactly once. The table is ordered by how many *separate alert months*
-        named a company,
+        archive appear exactly once. The table is ordered by how many *separate alert
+        months* named a
 
-        because a pattern that persists across months means more than a single inspection
-        sweep.
+        company, because a pattern that persists across months means more than a single
+        inspection sweep.
 
 
         "Not found" never means "guaranteed safe": a batch can be absent because nobody
         sampled it, or
 
-        because CDSCO published no alert that month (101 of 111 months are covered).
+        because CDSCO published no alert that month (some months have none).
 
 
         ---
@@ -122,6 +121,7 @@ position:
       sliceName: Batches reported
       width: 6
       height: 30
+      uuid: 4e664bcc-3332-47f0-b068-d7a37c27ca87
     parents:
     - ROOT_ID
     - GRID_ID
@@ -135,6 +135,7 @@ position:
       sliceName: Manufacturers named
       width: 6
       height: 30
+      uuid: b16f2ed4-8a70-4c23-a50c-6564f4bcd0f9
     parents:
     - ROOT_ID
     - GRID_ID
@@ -159,6 +160,7 @@ position:
       sliceName: Batches reported per alert month
       width: 6
       height: 60
+      uuid: 1fd65275-9b02-43bc-bd74-c6a45252bc52
     parents:
     - ROOT_ID
     - GRID_ID
@@ -172,6 +174,7 @@ position:
       sliceName: Laboratories reporting per alert month
       width: 6
       height: 60
+      uuid: c3b87e9e-b1c1-48f8-bad1-5c1f44b13451
     parents:
     - ROOT_ID
     - GRID_ID
@@ -196,6 +199,7 @@ position:
       sliceName: Most frequently reported manufacturers
       width: 7
       height: 70
+      uuid: 41dc6aa5-18c3-48bf-b07e-9514b5aa5bf7
     parents:
     - ROOT_ID
     - GRID_ID
@@ -209,6 +213,7 @@ position:
       sliceName: How many findings each company has
       width: 5
       height: 70
+      uuid: ff96ad77-de5d-4fda-919f-06de8b3eb5f7
     parents:
     - ROOT_ID
     - GRID_ID
@@ -233,6 +238,7 @@ position:
       sliceName: Data last updated
       width: 12
       height: 22
+      uuid: f46e70de-e1bc-41a9-ae9c-7056a1ac5e0b
     parents:
     - ROOT_ID
     - GRID_ID
@@ -247,121 +253,6 @@ position:
     - CHART-Data last updated
     meta:
       background: BACKGROUND_TRANSPARENT
-  ROW-N-WOQYQDX6:
-    children:
-    - CHART-0CRZK77O
-    - CHART-R3MR72Y5
-    - CHART-TX6K2IKQ
-    - CHART-YSCA5NPR
-    - CHART-FWSWRMJ6
-    - CHART-94O5MIZN
-    - CHART-LKA03RLU
-    id: ROW-N-WOQYQDX6
-    meta:
-      '0': ROOT_ID
-      background: BACKGROUND_TRANSPARENT
-    type: ROW
-    parents:
-    - ROOT_ID
-    - GRID_ID
-  CHART-0CRZK77O:
-    children: []
-    id: CHART-0CRZK77O
-    meta:
-      chartId: 3
-      height: 50
-      sliceName: Batches reported per alert month
-      uuid: 1fd65275-9b02-43bc-bd74-c6a45252bc52
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-WOQYQDX6
-  CHART-R3MR72Y5:
-    children: []
-    id: CHART-R3MR72Y5
-    meta:
-      chartId: 4
-      height: 50
-      sliceName: Laboratories reporting per alert month
-      uuid: c3b87e9e-b1c1-48f8-bad1-5c1f44b13451
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-WOQYQDX6
-  CHART-TX6K2IKQ:
-    children: []
-    id: CHART-TX6K2IKQ
-    meta:
-      chartId: 2
-      height: 50
-      sliceName: Manufacturers named
-      uuid: b16f2ed4-8a70-4c23-a50c-6564f4bcd0f9
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-WOQYQDX6
-  CHART-YSCA5NPR:
-    children: []
-    id: CHART-YSCA5NPR
-    meta:
-      chartId: 1
-      height: 50
-      sliceName: Batches reported
-      uuid: 4e664bcc-3332-47f0-b068-d7a37c27ca87
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-WOQYQDX6
-  CHART-FWSWRMJ6:
-    children: []
-    id: CHART-FWSWRMJ6
-    meta:
-      chartId: 6
-      height: 50
-      sliceName: How many findings each company has
-      uuid: ff96ad77-de5d-4fda-919f-06de8b3eb5f7
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-WOQYQDX6
-  CHART-94O5MIZN:
-    children: []
-    id: CHART-94O5MIZN
-    meta:
-      chartId: 5
-      height: 50
-      sliceName: Most frequently reported manufacturers
-      uuid: 41dc6aa5-18c3-48bf-b07e-9514b5aa5bf7
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-WOQYQDX6
-  CHART-LKA03RLU:
-    children: []
-    id: CHART-LKA03RLU
-    meta:
-      chartId: 16
-      height: 50
-      sliceName: Data last updated
-      uuid: f46e70de-e1bc-41a9-ae9c-7056a1ac5e0b
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-WOQYQDX6
 metadata:
   refresh_frequency: 0
   color_scheme: supersetColors

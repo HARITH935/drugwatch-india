@@ -24,7 +24,6 @@ position:
     - ROW-3
     - ROW-4
     - ROW-5
-    - ROW-N-KBWSRPVM
   HEADER_ID:
     type: HEADER
     id: HEADER_ID
@@ -59,16 +58,17 @@ position:
         manufacturer**, here or anywhere else in this project.
 
 
-        **How little this is: 77 findings, from 2024-04 onwards, out of 7,126 in the
-        archive.** Spurious
+        **How little this is: the count beside this text is out of the whole archive,
+        and every one is from
 
-        reporting is recent and sparse - single digits in most months. That makes
-        this a record of *what
+        April 2024 onwards.** Spurious reporting is recent and sparse - single digits
+        in most months. That
 
-        CDSCO published about counterfeits*, not a measure of how much counterfeiting
-        exists. Please do not
+        makes this a record of *what CDSCO published about counterfeits*, not a measure
+        of how much
 
-        read the shape of the monthly chart as a trend.
+        counterfeiting exists. Please do not read the shape of the monthly chart as
+        a trend.
 
 
         Each row below keeps its **batch number**, its **alert month** and a **link
@@ -127,6 +127,7 @@ position:
       sliceName: Spurious findings reported
       width: 6
       height: 28
+      uuid: 240f90d7-e444-4f19-8319-f44b5571bbaf
     parents:
     - ROOT_ID
     - GRID_ID
@@ -140,6 +141,7 @@ position:
       sliceName: Findings naming a copied brand
       width: 6
       height: 28
+      uuid: 558945d2-37b6-4516-96d0-3ed2b2c6fa92
     parents:
     - ROOT_ID
     - GRID_ID
@@ -164,6 +166,7 @@ position:
       sliceName: Spurious findings per alert month
       width: 12
       height: 50
+      uuid: 27cce6b9-6ebc-4c35-80c9-9e37c246c8b0
     parents:
     - ROOT_ID
     - GRID_ID
@@ -187,6 +190,7 @@ position:
       sliceName: Every spurious finding
       width: 12
       height: 80
+      uuid: aff6f071-5ac4-4577-9458-812e26999d12
     parents:
     - ROOT_ID
     - GRID_ID
@@ -210,6 +214,7 @@ position:
       sliceName: Data last updated
       width: 12
       height: 22
+      uuid: f46e70de-e1bc-41a9-ae9c-7056a1ac5e0b
     parents:
     - ROOT_ID
     - GRID_ID
@@ -224,91 +229,6 @@ position:
     - CHART-Data last updated
     meta:
       background: BACKGROUND_TRANSPARENT
-  ROW-N-KBWSRPVM:
-    children:
-    - CHART-TBD98V3T
-    - CHART-MQHMFS1Q
-    - CHART-HMHPQ61O
-    - CHART-5IVBMZM4
-    - CHART-RYU8292V
-    id: ROW-N-KBWSRPVM
-    meta:
-      '0': ROOT_ID
-      background: BACKGROUND_TRANSPARENT
-    type: ROW
-    parents:
-    - ROOT_ID
-    - GRID_ID
-  CHART-TBD98V3T:
-    children: []
-    id: CHART-TBD98V3T
-    meta:
-      chartId: 14
-      height: 50
-      sliceName: Every spurious finding
-      uuid: aff6f071-5ac4-4577-9458-812e26999d12
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-KBWSRPVM
-  CHART-MQHMFS1Q:
-    children: []
-    id: CHART-MQHMFS1Q
-    meta:
-      chartId: 12
-      height: 50
-      sliceName: Findings naming a copied brand
-      uuid: 558945d2-37b6-4516-96d0-3ed2b2c6fa92
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-KBWSRPVM
-  CHART-HMHPQ61O:
-    children: []
-    id: CHART-HMHPQ61O
-    meta:
-      chartId: 13
-      height: 50
-      sliceName: Spurious findings per alert month
-      uuid: 27cce6b9-6ebc-4c35-80c9-9e37c246c8b0
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-KBWSRPVM
-  CHART-5IVBMZM4:
-    children: []
-    id: CHART-5IVBMZM4
-    meta:
-      chartId: 11
-      height: 50
-      sliceName: Spurious findings reported
-      uuid: 240f90d7-e444-4f19-8319-f44b5571bbaf
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-KBWSRPVM
-  CHART-RYU8292V:
-    children: []
-    id: CHART-RYU8292V
-    meta:
-      chartId: 16
-      height: 50
-      sliceName: Data last updated
-      uuid: f46e70de-e1bc-41a9-ae9c-7056a1ac5e0b
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-KBWSRPVM
 metadata:
   refresh_frequency: 0
   color_scheme: supersetColors

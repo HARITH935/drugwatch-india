@@ -11,7 +11,7 @@ params:
     aggregate: COUNT_DISTINCT
     label: Manufacturers named
     optionName: metric_manufacturer_id_count_distinct
-  subheader: 58% of them appear exactly once
+  subheader: more than half of them appear exactly once
   viz_type: big_number_total
   datasource: 4__table
 query_context: '{"datasource": {"id": 4, "type": "table"}, "force": false, "queries":
@@ -23,7 +23,7 @@ query_context: '{"datasource": {"id": 4, "type": "table"}, "force": false, "quer
   "columns": [], "orderby": [], "post_processing": []}], "form_data": {"metric": {"expressionType":
   "SIMPLE", "column": {"column_name": "manufacturer_id"}, "aggregate": "COUNT_DISTINCT",
   "label": "Manufacturers named", "optionName": "metric_manufacturer_id_count_distinct"},
-  "subheader": "58% of them appear exactly once", "viz_type": "big_number_total",
+  "subheader": "more than half of them appear exactly once", "viz_type": "big_number_total",
   "datasource": "4__table"}, "result_format": "json", "result_type": "full"}'
 cache_timeout: null
 uuid: b16f2ed4-8a70-4c23-a50c-6564f4bcd0f9

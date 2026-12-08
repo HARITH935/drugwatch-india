@@ -65,6 +65,18 @@ def main() -> int:
                 return 1
     print("checked: no real credentials in the bundle")
 
+    # Refuse a doubled layout. When a chart on a dashboard is missing from its layout (a slot with
+    # no uuid looks missing), Superset's export adds a copy of it in a new row whose id starts
+    # "ROW-N-". Committing that bundle puts every chart on the live dashboard twice, half broken.
+    for name in names:
+        if "/dashboards/" in name and b"ROW-N-" in bundle.read(name):
+            print(
+                f"REFUSING to write: {name} has charts Superset could not find in its layout"
+                " (a ROW-N- row). Re-run the dashboard's build script, then export again."
+            )
+            return 1
+    print("checked: every dashboard's charts are in its layout once")
+
     if ASSETS.exists():
         shutil.rmtree(ASSETS)
     ASSETS.mkdir(parents=True)

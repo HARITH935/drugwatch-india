@@ -24,7 +24,6 @@ position:
     - ROW-3
     - ROW-4
     - ROW-5
-    - ROW-N-D7KFJN44
   HEADER_ID:
     type: HEADER
     id: HEADER_ID
@@ -41,19 +40,20 @@ position:
         \ is in. This says something about where a flagged batch\n  came from.\n-\
         \ **Tested here** - the state of the laboratory that tested it. This says\
         \ where the *laboratories*\n  are. CDSCO's central laboratories draw samples\
-        \ from the whole country.\n\n**In 92.7% of findings where both are known,\
-        \ they are different states.** West Bengal tests\n1,758 findings and makes\
-        \ 103; Himachal Pradesh makes 2,147 and tests 104.\n\nSo the two charts below\
-        \ are kept apart, and **their numbers must never be added together** - that\n\
-        would double-count the few findings where maker and laboratory share a state,\
-        \ and misrepresent\nevery other one. If you want \"what did this state's own\
-        \ laboratories find?\", use the\n*tested by a state laboratory* column in\
-        \ the table, which is much smaller than the headline.\n\nThere is **no map**\
-        \ here. India's boundaries are legally sensitive to depict, and a bar chart\n\
-        carries the same information without making a territorial claim. 603 of 2,609\
-        \ manufacturers have no\nresolvable state at all, so they appear in no bar\
-        \ on this page.\n\n---\n\n**Source:** Central Drugs Standard Control Organization\
-        \ (CDSCO) public drug alerts -\n[cdscoonline.gov.in](https://cdscoonline.gov.in/CDSCO/Drugs).\
+        \ from the whole country.\n\n**In more than nine findings in ten where both\
+        \ are known, they are different states.** West\nBengal's laboratories test\
+        \ far more findings than its manufacturers make; Himachal Pradesh is\nthe\
+        \ other way round.\n\nSo the two charts below are kept apart, and **their\
+        \ numbers must never be added together** - that\nwould double-count the few\
+        \ findings where maker and laboratory share a state, and misrepresent\nevery\
+        \ other one. If you want \"what did this state's own laboratories find?\"\
+        , use the\n*tested by a state laboratory* column in the table, which is much\
+        \ smaller than the headline.\n\nThere is **no map** here. India's boundaries\
+        \ are legally sensitive to depict, and a bar chart\ncarries the same information\
+        \ without making a territorial claim. About one manufacturer in four has\n\
+        no resolvable state at all, so they appear in no bar on this page.\n\n---\n\
+        \n**Source:** Central Drugs Standard Control Organization (CDSCO) public drug\
+        \ alerts -\n[cdscoonline.gov.in](https://cdscoonline.gov.in/CDSCO/Drugs).\
         \ Every finding links to the document\nthat reported it. Data is reproduced\
         \ for public information, unaltered, and is not an official\nrecord; the CDSCO\
         \ document is authoritative.\n\n**How this is built:** CDSCO's monthly alerts\
@@ -85,6 +85,7 @@ position:
       sliceName: Findings tested in a different state from the maker
       width: 12
       height: 28
+      uuid: 7e225f3e-aca0-4ec7-ab9c-d110e14bb01e
     parents:
     - ROOT_ID
     - GRID_ID
@@ -108,6 +109,7 @@ position:
       sliceName: Batches made in each state
       width: 6
       height: 60
+      uuid: d4d8cbd8-2fb1-4696-9912-789fc749c4f3
     parents:
     - ROOT_ID
     - GRID_ID
@@ -121,6 +123,7 @@ position:
       sliceName: Batches tested in each state
       width: 6
       height: 60
+      uuid: d436fda1-d478-4f08-9297-656680a258c8
     parents:
     - ROOT_ID
     - GRID_ID
@@ -145,6 +148,7 @@ position:
       sliceName: Made here, tested here, side by side
       width: 12
       height: 75
+      uuid: b0636f2f-80b4-46e5-986f-266f17c6e37f
     parents:
     - ROOT_ID
     - GRID_ID
@@ -168,6 +172,7 @@ position:
       sliceName: Data last updated
       width: 12
       height: 22
+      uuid: f46e70de-e1bc-41a9-ae9c-7056a1ac5e0b
     parents:
     - ROOT_ID
     - GRID_ID
@@ -182,91 +187,6 @@ position:
     - CHART-Data last updated
     meta:
       background: BACKGROUND_TRANSPARENT
-  ROW-N-D7KFJN44:
-    children:
-    - CHART-XOCKIZBU
-    - CHART-0AZOXDAF
-    - CHART-5UNBYPK6
-    - CHART-KV8L9BA5
-    - CHART-0JS6S7X1
-    id: ROW-N-D7KFJN44
-    meta:
-      '0': ROOT_ID
-      background: BACKGROUND_TRANSPARENT
-    type: ROW
-    parents:
-    - ROOT_ID
-    - GRID_ID
-  CHART-XOCKIZBU:
-    children: []
-    id: CHART-XOCKIZBU
-    meta:
-      chartId: 10
-      height: 50
-      sliceName: Made here, tested here, side by side
-      uuid: b0636f2f-80b4-46e5-986f-266f17c6e37f
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-D7KFJN44
-  CHART-0AZOXDAF:
-    children: []
-    id: CHART-0AZOXDAF
-    meta:
-      chartId: 9
-      height: 50
-      sliceName: Batches tested in each state
-      uuid: d436fda1-d478-4f08-9297-656680a258c8
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-D7KFJN44
-  CHART-5UNBYPK6:
-    children: []
-    id: CHART-5UNBYPK6
-    meta:
-      chartId: 16
-      height: 50
-      sliceName: Data last updated
-      uuid: f46e70de-e1bc-41a9-ae9c-7056a1ac5e0b
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-D7KFJN44
-  CHART-KV8L9BA5:
-    children: []
-    id: CHART-KV8L9BA5
-    meta:
-      chartId: 8
-      height: 50
-      sliceName: Batches made in each state
-      uuid: d4d8cbd8-2fb1-4696-9912-789fc749c4f3
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-D7KFJN44
-  CHART-0JS6S7X1:
-    children: []
-    id: CHART-0JS6S7X1
-    meta:
-      chartId: 7
-      height: 50
-      sliceName: Findings tested in a different state from the maker
-      uuid: 7e225f3e-aca0-4ec7-ab9c-d110e14bb01e
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-D7KFJN44
 metadata:
   refresh_frequency: 0
   color_scheme: supersetColors

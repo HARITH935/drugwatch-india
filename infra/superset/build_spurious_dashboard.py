@@ -54,10 +54,10 @@ the victim of the counterfeit, not its maker. Nothing on this page identifies wh
 pack, because the alerts do not say - so these findings are **never counted against any
 manufacturer**, here or anywhere else in this project.
 
-**How little this is: 77 findings, from 2024-04 onwards, out of 7,126 in the archive.** Spurious
-reporting is recent and sparse - single digits in most months. That makes this a record of *what
-CDSCO published about counterfeits*, not a measure of how much counterfeiting exists. Please do not
-read the shape of the monthly chart as a trend.
+**How little this is: the count beside this text is out of the whole archive, and every one is from
+April 2024 onwards.** Spurious reporting is recent and sparse - single digits in most months. That
+makes this a record of *what CDSCO published about counterfeits*, not a measure of how much
+counterfeiting exists. Please do not read the shape of the monthly chart as a trend.
 
 Each row below keeps its **batch number**, its **alert month** and a **link to the CDSCO
 document**, so a specific pack can be checked against the original source. "Not found" never means
@@ -83,7 +83,7 @@ def main() -> None:
             "big_number_total",
             {
                 "metric": metric("sample_id", "COUNT", "Spurious findings"),
-                "subheader": "out of 7,126 findings in the archive, all since April 2024",
+                "subheader": "a small share of all findings in the archive, all since April 2024",
             },
         ),
         "Findings naming a copied brand": ensure_chart(

@@ -11,7 +11,7 @@ params:
     aggregate: COUNT
     label: Spurious findings
     optionName: metric_sample_id_count
-  subheader: out of 7,126 findings in the archive, all since April 2024
+  subheader: a small share of all findings in the archive, all since April 2024
   viz_type: big_number_total
   datasource: 7__table
 query_context: '{"datasource": {"id": 7, "type": "table"}, "force": false, "queries":
@@ -22,9 +22,9 @@ query_context: '{"datasource": {"id": 7, "type": "table"}, "force": false, "quer
   "Spurious findings", "optionName": "metric_sample_id_count"}], "columns": [], "orderby":
   [], "post_processing": []}], "form_data": {"metric": {"expressionType": "SIMPLE",
   "column": {"column_name": "sample_id"}, "aggregate": "COUNT", "label": "Spurious
-  findings", "optionName": "metric_sample_id_count"}, "subheader": "out of 7,126 findings
-  in the archive, all since April 2024", "viz_type": "big_number_total", "datasource":
-  "7__table"}, "result_format": "json", "result_type": "full"}'
+  findings", "optionName": "metric_sample_id_count"}, "subheader": "a small share
+  of all findings in the archive, all since April 2024", "viz_type": "big_number_total",
+  "datasource": "7__table"}, "result_format": "json", "result_type": "full"}'
 cache_timeout: null
 uuid: 240f90d7-e444-4f19-8319-f44b5571bbaf
 version: 1.0.0

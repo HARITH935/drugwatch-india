@@ -63,18 +63,18 @@ NOTE = """## What kinds of medicine appear in these alerts
 **Read this before the charts: the drug class is not CDSCO data.** The alerts name a product, a
 batch and a manufacturer. They do not say what kind of medicine it is - there is no therapeutic
 class, no ATC code, and the printed name is all there is to go on. So the classes below come from
-a **reviewed vocabulary of 213 ingredient names**, each one accepted by a person with its reason
+a **reviewed vocabulary of ingredient names**, each one accepted by a person with its reason
 recorded, applied to the name printed on the pack. They are a lens on the archive, not a fact it
 reports.
 
-**19.4% of findings (1,382) could not be classified at all**, mostly brand-named products whose
-pack prints no ingredient. That is the largest single bar below, deliberately: a classification
-should be judged first on what it misses.
+**About one finding in five could not be classified at all** (the exact count is in the panel
+below), mostly brand-named products whose pack prints no ingredient. That is the largest single bar
+below, deliberately: a classification should be judged first on what it misses.
 
-**The classes do not add up to 100%, and they are not slices of a pie.** 530 findings name
+**The classes do not add up to 100%, and they are not slices of a pie.** Hundreds of findings name
 ingredients from two to four different classes - a cough syrup is routinely four medicines in one
-bottle - and each is counted under every class it contains. The classes total 7,721 against an
-archive of 7,126 findings.
+bottle - and each is counted under every class it contains. So the class totals add up to
+more than the number of findings in the archive.
 
 **Not every product here is a medicine.** CDSCO also tests absorbent cotton wool, gauze, syringes,
 hand sanitiser, soap and hair colour against Indian Pharmacopoeia standards, so four of the classes
@@ -106,8 +106,8 @@ def main() -> None:
                 # MAX, not SUM: the headline is repeated on every row of the mart, the same shape
                 # mart_lab_vs_maker_state uses. Summing it would multiply it by 27.
                 "metric": metric("pct_classified", "MAX", "% of findings classified"),
-                "subheader": "by a reviewed vocabulary of 213 ingredient names - the other 19.4% "
-                "print no ingredient this could match",
+                "subheader": "by a reviewed vocabulary of ingredient names - the rest print no "
+                "ingredient this could match",
             },
         ),
         "Findings with no class": ensure_chart(

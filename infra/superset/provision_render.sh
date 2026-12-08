@@ -150,6 +150,27 @@ if [ "$imported" -ne 1 ]; then
   exit 1
 fi
 
+# import-dashboards never overwrites a chart that already exists, so a chart edited in the repo
+# would keep its old version live (it did: captions stated counts months out of date). This
+# overwrites every chart from the same staged bundle, then reads each one back to prove it.
+echo "==> overwriting charts from the bundle (import-dashboards leaves existing ones alone)"
+charts_done=0
+for attempt in 1 2 3; do
+  if docker exec -i -e SUPERSET_ADMIN_USERNAME="${SUPERSET_ADMIN_USERNAME:-admin}" "$CONTAINER" \
+       python - < infra/superset/overwrite_charts.py > "$staging/charts.log" 2>&1; then
+    charts_done=1
+    break
+  fi
+  echo "    attempt $attempt failed: $(grep -ioE "SSL SYSCALL error: EOF detected|charts NOT updated.*|[A-Za-z]+Error[^\"]*" "$staging/charts.log" | head -1)"
+  sleep 5
+done
+if [ "$charts_done" -ne 1 ]; then
+  echo "chart overwrite FAILED:" >&2
+  grep -iE "error|Traceback|NOT updated" "$staging/charts.log" | head -20 >&2
+  exit 1
+fi
+echo "    $(tail -1 "$staging/charts.log")"
+
 # A safety net, not the main mechanism: the bundle above already carries the Neon URI. This
 # re-asserts it, so a future export that somehow reintroduced the local host would not silently
 # leave production pointing at a hostname Render cannot resolve.

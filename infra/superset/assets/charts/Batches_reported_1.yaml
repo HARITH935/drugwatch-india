@@ -11,7 +11,7 @@ params:
     aggregate: SUM
     label: NSQ / spurious batches reported
     optionName: metric_findings_sum
-  subheader: across 101 published alert months - reporting history, not quality
+  subheader: across every published alert month - reporting history, not quality
   viz_type: big_number_total
   datasource: 1__table
 query_context: '{"datasource": {"id": 1, "type": "table"}, "force": false, "queries":
@@ -23,7 +23,7 @@ query_context: '{"datasource": {"id": 1, "type": "table"}, "force": false, "quer
   [], "orderby": [], "post_processing": []}], "form_data": {"metric": {"expressionType":
   "SIMPLE", "column": {"column_name": "findings"}, "aggregate": "SUM", "label": "NSQ
   / spurious batches reported", "optionName": "metric_findings_sum"}, "subheader":
-  "across 101 published alert months - reporting history, not quality", "viz_type":
+  "across every published alert month - reporting history, not quality", "viz_type":
   "big_number_total", "datasource": "1__table"}, "result_format": "json", "result_type":
   "full"}'
 cache_timeout: null

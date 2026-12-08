@@ -24,7 +24,6 @@ position:
     - ROW-3
     - ROW-4
     - ROW-5
-    - ROW-N-ZEGT4QB6
   HEADER_ID:
     type: HEADER
     id: HEADER_ID
@@ -50,8 +49,8 @@ position:
         class, no ATC code, and the printed name is all there is to go on. So the
         classes below come from
 
-        a **reviewed vocabulary of 213 ingredient names**, each one accepted by a
-        person with its reason
+        a **reviewed vocabulary of ingredient names**, each one accepted by a person
+        with its reason
 
         recorded, applied to the name printed on the pack. They are a lens on the
         archive, not a fact it
@@ -59,25 +58,25 @@ position:
         reports.
 
 
-        **19.4% of findings (1,382) could not be classified at all**, mostly brand-named
-        products whose
+        **About one finding in five could not be classified at all** (the exact count
+        is in the panel
 
-        pack prints no ingredient. That is the largest single bar below, deliberately:
-        a classification
+        below), mostly brand-named products whose pack prints no ingredient. That
+        is the largest single bar
 
-        should be judged first on what it misses.
+        below, deliberately: a classification should be judged first on what it misses.
 
 
-        **The classes do not add up to 100%, and they are not slices of a pie.** 530
-        findings name
+        **The classes do not add up to 100%, and they are not slices of a pie.** Hundreds
+        of findings name
 
         ingredients from two to four different classes - a cough syrup is routinely
         four medicines in one
 
-        bottle - and each is counted under every class it contains. The classes total
-        7,721 against an
+        bottle - and each is counted under every class it contains. So the class totals
+        add up to
 
-        archive of 7,126 findings.
+        more than the number of findings in the archive.
 
 
         **Not every product here is a medicine.** CDSCO also tests absorbent cotton
@@ -145,6 +144,7 @@ position:
       sliceName: Findings that could be classified
       width: 6
       height: 30
+      uuid: 8f092714-151e-4595-a596-953b71a88032
     parents:
     - ROOT_ID
     - GRID_ID
@@ -158,6 +158,7 @@ position:
       sliceName: Findings with no class
       width: 6
       height: 30
+      uuid: b8e5119e-652f-4cb3-a325-c42a47541ae0
     parents:
     - ROOT_ID
     - GRID_ID
@@ -182,6 +183,7 @@ position:
       sliceName: Batches reported by kind of medicine
       width: 12
       height: 60
+      uuid: 7f5fb2f9-2c66-4e23-9126-a7d4a65e9640
     parents:
     - ROOT_ID
     - GRID_ID
@@ -205,6 +207,7 @@ position:
       sliceName: Each kind of medicine, and what most often failed
       width: 6
       height: 70
+      uuid: 3ec423cf-a96a-4ce9-8a6c-2f7b5bf05aa6
     parents:
     - ROOT_ID
     - GRID_ID
@@ -218,6 +221,7 @@ position:
       sliceName: Which tests failed, within each kind of medicine
       width: 6
       height: 70
+      uuid: c8cb2a40-2bba-4128-a533-1ef7f40ec6cd
     parents:
     - ROOT_ID
     - GRID_ID
@@ -242,6 +246,7 @@ position:
       sliceName: Data last updated
       width: 12
       height: 22
+      uuid: f46e70de-e1bc-41a9-ae9c-7056a1ac5e0b
     parents:
     - ROOT_ID
     - GRID_ID
@@ -256,106 +261,6 @@ position:
     - CHART-Data last updated
     meta:
       background: BACKGROUND_TRANSPARENT
-  ROW-N-ZEGT4QB6:
-    children:
-    - CHART-WNKVXHYR
-    - CHART-M7C0XH26
-    - CHART-CN53MEOL
-    - CHART-B8HNM1PZ
-    - CHART-55MGND58
-    - CHART-PPD2RTP8
-    id: ROW-N-ZEGT4QB6
-    meta:
-      '0': ROOT_ID
-      background: BACKGROUND_TRANSPARENT
-    type: ROW
-    parents:
-    - ROOT_ID
-    - GRID_ID
-  CHART-WNKVXHYR:
-    children: []
-    id: CHART-WNKVXHYR
-    meta:
-      chartId: 20
-      height: 50
-      sliceName: Each kind of medicine, and what most often failed
-      uuid: 3ec423cf-a96a-4ce9-8a6c-2f7b5bf05aa6
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-ZEGT4QB6
-  CHART-M7C0XH26:
-    children: []
-    id: CHART-M7C0XH26
-    meta:
-      chartId: 18
-      height: 50
-      sliceName: Findings with no class
-      uuid: b8e5119e-652f-4cb3-a325-c42a47541ae0
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-ZEGT4QB6
-  CHART-CN53MEOL:
-    children: []
-    id: CHART-CN53MEOL
-    meta:
-      chartId: 17
-      height: 50
-      sliceName: Findings that could be classified
-      uuid: 8f092714-151e-4595-a596-953b71a88032
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-ZEGT4QB6
-  CHART-B8HNM1PZ:
-    children: []
-    id: CHART-B8HNM1PZ
-    meta:
-      chartId: 19
-      height: 50
-      sliceName: Batches reported by kind of medicine
-      uuid: 7f5fb2f9-2c66-4e23-9126-a7d4a65e9640
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-ZEGT4QB6
-  CHART-55MGND58:
-    children: []
-    id: CHART-55MGND58
-    meta:
-      chartId: 21
-      height: 50
-      sliceName: Which tests failed, within each kind of medicine
-      uuid: c8cb2a40-2bba-4128-a533-1ef7f40ec6cd
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-ZEGT4QB6
-  CHART-PPD2RTP8:
-    children: []
-    id: CHART-PPD2RTP8
-    meta:
-      chartId: 16
-      height: 50
-      sliceName: Data last updated
-      uuid: f46e70de-e1bc-41a9-ae9c-7056a1ac5e0b
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-ZEGT4QB6
 metadata:
   refresh_frequency: 0
   color_scheme: supersetColors

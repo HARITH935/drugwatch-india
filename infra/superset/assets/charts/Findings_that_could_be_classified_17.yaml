@@ -11,8 +11,8 @@ params:
     aggregate: MAX
     label: '% of findings classified'
     optionName: metric_pct_classified_max
-  subheader: by a reviewed vocabulary of 213 ingredient names - the other 19.4% print
-    no ingredient this could match
+  subheader: by a reviewed vocabulary of ingredient names - the rest print no ingredient
+    this could match
   viz_type: big_number_total
   datasource: 10__table
 query_context: '{"datasource": {"id": 10, "type": "table"}, "force": false, "queries":
@@ -24,8 +24,8 @@ query_context: '{"datasource": {"id": 10, "type": "table"}, "force": false, "que
   [], "orderby": [], "post_processing": []}], "form_data": {"metric": {"expressionType":
   "SIMPLE", "column": {"column_name": "pct_classified"}, "aggregate": "MAX", "label":
   "% of findings classified", "optionName": "metric_pct_classified_max"}, "subheader":
-  "by a reviewed vocabulary of 213 ingredient names - the other 19.4% print no ingredient
-  this could match", "viz_type": "big_number_total", "datasource": "10__table"}, "result_format":
+  "by a reviewed vocabulary of ingredient names - the rest print no ingredient this
+  could match", "viz_type": "big_number_total", "datasource": "10__table"}, "result_format":
   "json", "result_type": "full"}'
 cache_timeout: null
 uuid: 8f092714-151e-4595-a596-953b71a88032

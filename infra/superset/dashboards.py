@@ -238,6 +238,9 @@ class Layout:
         self._rows = 0
 
     def markdown(self, key: str, text: str) -> str:
+        # Text states no count taken from the data ("7,126 findings"). Gold changes every month
+        # but a dashboard is rebuilt only when its code changes, so any count written here goes
+        # stale within a month. The live numbers belong in the charts beside the text.
         node_id = f"MARKDOWN-{key}"
         self.position[node_id] = {
             "type": "MARKDOWN",
@@ -278,6 +281,16 @@ def ensure_dashboard(
     superset: Superset, title: str, slug: str, layout: Layout, charts: dict[str, int]
 ) -> int:
     """Create or update a dashboard, and make its charts aware they belong to it."""
+    # Every chart slot must carry its chart's uuid, not just its id. Superset's export finds a
+    # dashboard's charts by uuid, so a slot without one looks empty: the export then adds a second
+    # copy of every chart in an extra row at the bottom. An import into another Superset re-points
+    # only the copies that carry a uuid; a slot that has only an id keeps THIS Superset's number,
+    # which on another Superset is a different chart or none at all. That is exactly how the live
+    # dashboards came to show every chart twice, half of them broken.
+    for node in layout.position.values():
+        if isinstance(node, dict) and node.get("type") == "CHART":
+            chart = superset.get(f"/api/v1/chart/{node['meta']['chartId']}")["result"]
+            node["meta"]["uuid"] = chart["uuid"]
     payload = {
         "dashboard_title": title,
         "slug": slug,

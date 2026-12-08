@@ -57,8 +57,9 @@ A finding has two states attached, and they are **not the same thing**:
 - **Tested here** - the state of the laboratory that tested it. This says where the *laboratories*
   are. CDSCO's central laboratories draw samples from the whole country.
 
-**In 92.7% of findings where both are known, they are different states.** West Bengal tests
-1,758 findings and makes 103; Himachal Pradesh makes 2,147 and tests 104.
+**In more than nine findings in ten where both are known, they are different states.** West
+Bengal's laboratories test far more findings than its manufacturers make; Himachal Pradesh is
+the other way round.
 
 So the two charts below are kept apart, and **their numbers must never be added together** - that
 would double-count the few findings where maker and laboratory share a state, and misrepresent
@@ -66,8 +67,8 @@ every other one. If you want "what did this state's own laboratories find?", use
 *tested by a state laboratory* column in the table, which is much smaller than the headline.
 
 There is **no map** here. India's boundaries are legally sensitive to depict, and a bar chart
-carries the same information without making a territorial claim. 603 of 2,609 manufacturers have no
-resolvable state at all, so they appear in no bar on this page."""
+carries the same information without making a territorial claim. About one manufacturer in four has
+no resolvable state at all, so they appear in no bar on this page."""
 
 
 def main() -> None:
@@ -91,7 +92,7 @@ def main() -> None:
                 "metric": metric(
                     "pct_tested_in_a_different_state", "MAX", "% tested in another state"
                 ),
-                "subheader": "of the 75.7% of findings where both states are known - which is why "
+                "subheader": "of the findings where both states are known - which is why "
                 "'made here' and 'tested here' are separate charts",
             },
         ),

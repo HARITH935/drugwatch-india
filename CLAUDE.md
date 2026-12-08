@@ -270,9 +270,13 @@ set -a && . ./.env && set +a && python3 infra/superset/public_access_test.py
 # through the datasources of its charts), so a build that died before attaching them leaves a
 # dashboard whose slug is taken and which nothing can find. This brings it back:
 set -a && . ./.env && set +a && python3 infra/superset/attach_orphan_dashboard.py
-# Dashboards as code: export to infra/superset/assets/ (refuses if a real password is in the bundle)
+# Dashboards as code: export to infra/superset/assets/ (refuses a real password, or a doubled
+# layout - a chart slot without its uuid makes Superset's export append a second copy of it)
 set -a && . ./.env && set +a && python3 infra/superset/export_assets.py
 set -a && . ./.env && set +a && bash infra/superset/import_assets.sh  # rebuild them from the repo
+# LIVE Superset (production write): import the bundle, overwrite every chart (import-dashboards
+# never updates an existing chart), empty Public, re-grant embedding. Re-run after any export.
+set -a && . ./.env && set +a && bash infra/superset/provision_render.sh
 # First run only: create Superset's own database and its read-only role
 docker compose exec postgres psql -U drugwatch -c "CREATE DATABASE superset"
 set -a && . ./.env && set +a && docker compose exec -T postgres psql -U drugwatch -v ON_ERROR_STOP=1 -v reader_password="$SUPERSET_READER_PASSWORD" -f - < infra/postgres/superset_reader.sql

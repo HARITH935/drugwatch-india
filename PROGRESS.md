@@ -4400,6 +4400,43 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
       website-only change also starts Superset and the risk service for >= 15 min of free hours -
       ~6-8 pushes today. With 46 of 750 hours used (measured, see G) this is not urgent; deploying
       only the services whose files changed remains a tidy-up for later (needs Harith's OK).
+- [x] **I. Every live chart appeared twice, half of them broken; captions stated old counts**
+      (2026-12-08)
+    - Once the dashboards loaded, each one showed every chart twice: the designed layout with
+      "no chart definition" or the wrong chart in its slots, then the real charts again in an
+      extra row at the bottom. Live counts: 12 slots for 6 charts (drug classes), 14/7, 10/5, 10/5.
+    - **Cause 1 (layout):** `dashboards.py` saved each chart slot with only the chart's *id*, a
+      number that differs between Supersets. Superset's export finds a dashboard's charts by
+      *uuid*, so it saw none and appended a copy of every chart in a `ROW-N-...` row (read in its
+      source, `commands/dashboard/export.py: append_charts`). The import re-pointed only those
+      copies; the designed slots kept the Mac's chart ids. The committed bundle had the doubling
+      in all four dashboards.
+    - **Fix:** `ensure_dashboard` writes each chart's uuid into its slot; `export_assets.py`
+      refuses a bundle containing a `ROW-N-` row (the old bundle had one per dashboard). Rebuilt
+      the four dashboards locally, re-exported: 7/5/6/5 slots, every one with a uuid.
+    - **Cause 2 (captions):** the live captions still said "across 101 published alert months"
+      and "58% of them appear exactly once" after the import. `superset import-dashboards`
+      overwrites dashboards but **never an existing chart** (Superset 6.1 calls
+      `import_chart(config, overwrite=False)` inside it), so no chart edit had reached the live
+      site since the first load. **Fix:** new `overwrite_charts.py`, run by
+      `provision_render.sh` after the import. It uses the chart importer, which honours
+      overwrite, then reads every chart back and fails on any mismatch, because that importer
+      silently skips charts when the user can't write. Tested locally both ways: as the
+      write-less service account it named the one tampered chart and exited 1; as the admin, "20
+      charts match the bundle" and the caption was restored. My first comparison flagged all 20:
+      the importer adds `annotation_layers: []` to every chart, so only the repo's own keys are
+      compared now.
+    - **Counts in text:** the texts stated counts from the data (7,126 findings, 1,382
+      unclassified, 92.7%, 101 of 111 months...). Gold changes monthly but dashboards are rebuilt
+      only when their code changes, so the archive had already moved to 7,449. Every count is now
+      worded so it stays true ("about one finding in five", "more than half"), checked against
+      today's gold; the exact live numbers are in the charts beside the text.
+    - **Verified live** (signed in as the E2E reader, all four tabs): each chart once, 0 "no chart
+      definition", 0 Superset responses >= 400, new captions shown; `layout_detail` 0 bad slots;
+      `verify_charts.py` (Render) every chart returned data; `public_access_test.py --render` a
+      stranger reaches nothing.
+    - Seen, not fixed (cosmetic, predates this): on the bar charts the axis titles overlap the
+      tick labels.
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
@@ -4769,3 +4806,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-07 | One search page: batch check + one name box for medicines AND companies; old search URLs redirect | `frontend/src/app/search/page.tsx` |
 | 2026-12-07 | Dashboards wait for a sleeping Superset (retry every 5 s, up to 3 min, then Try again) instead of failing after 6 s; Render's free-hour budget (~6 h spare in a 31-day month) recorded as a risk | `DashboardEmbed.tsx` |
 | 2026-12-07 | Live dashboards were empty: `SITE_URL` was never set on Superset's Render service, so frame-ancestors named localhost. Set it; production Superset now refuses to start without it; the iframe is sized | `superset_config.py`, `DashboardEmbed.tsx` |
+| 2026-12-08 | Live dashboards showed every chart twice: chart slots now carry the chart's uuid, export refuses a doubled layout, and provisioning overwrites existing charts (import-dashboards never did). Dashboard texts state no counts that go stale | `dashboards.py`, `export_assets.py`, `overwrite_charts.py`, `provision_render.sh` |

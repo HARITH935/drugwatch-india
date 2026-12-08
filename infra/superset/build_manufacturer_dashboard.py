@@ -54,15 +54,15 @@ company as a whole. These are *reported* failures from a sample that was never r
 describe **reporting history, not quality**.
 
 **Read the two charts below together.** The number of findings per month has risen, but so has the
-number of laboratories reporting them - across years the two track each other almost exactly
-(r = 0.964). What grew fastest is testing, not failure.
+number of laboratories reporting them - across years the two track each other almost exactly. What
+grew fastest is testing, not failure.
 
-**A ranking is not a list of the worst companies.** 58% of the 2,609 manufacturers in this archive
-appear exactly once. The table is ordered by how many *separate alert months* named a company,
-because a pattern that persists across months means more than a single inspection sweep.
+**A ranking is not a list of the worst companies.** More than half of the manufacturers in this
+archive appear exactly once. The table is ordered by how many *separate alert months* named a
+company, because a pattern that persists across months means more than a single inspection sweep.
 
 "Not found" never means "guaranteed safe": a batch can be absent because nobody sampled it, or
-because CDSCO published no alert that month (101 of 111 months are covered)."""
+because CDSCO published no alert that month (some months have none)."""
 
 
 def main() -> None:
@@ -90,7 +90,7 @@ def main() -> None:
             "big_number_total",
             {
                 "metric": metric("findings", "SUM", "NSQ / spurious batches reported"),
-                "subheader": "across 101 published alert months - reporting history, not quality",
+                "subheader": "across every published alert month - reporting history, not quality",
             },
         ),
         "Manufacturers named": ensure_chart(
@@ -100,7 +100,7 @@ def main() -> None:
             "big_number_total",
             {
                 "metric": metric("manufacturer_id", "COUNT_DISTINCT", "Manufacturers named"),
-                "subheader": "58% of them appear exactly once",
+                "subheader": "more than half of them appear exactly once",
             },
         ),
         "Batches reported per alert month": ensure_chart(
