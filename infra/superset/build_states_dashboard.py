@@ -125,7 +125,7 @@ def main() -> None:
                 "x_axis": "state_name",
                 "metrics": [metric("reports_tested_here", "SUM", "Batches tested here")],
                 "row_limit": 15,
-                "x_axis_title": "state of the testing laboratory (NOT where the medicine was made)",
+                "x_axis_title": "state of the testing laboratory (NOT where it was made)",
                 "y_axis_title": "batches tested",
                 # Sort the bars by value, biggest first. Without `x_axis_sort` naming the metric,
                 # the 15 states the query returns (correctly, the 15 largest) are drawn in

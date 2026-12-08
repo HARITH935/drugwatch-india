@@ -4,6 +4,8 @@ certified_by: null
 certification_details: null
 viz_type: echarts_timeseries_bar
 params:
+  x_axis_title_margin: 30
+  y_axis_title_margin: 50
   x_axis: alert_month_start
   time_grain_sqla: P1M
   metrics:
@@ -15,7 +17,7 @@ params:
     optionName: metric_spurious_findings_sum
   row_limit: 500
   x_axis_title: CDSCO alert month
-  y_axis_title: spurious findings (single digits - not a trend)
+  y_axis_title: spurious findings (small counts - not a trend)
   rich_tooltip: true
   viz_type: echarts_timeseries_bar
   datasource: 1__table
@@ -32,12 +34,13 @@ query_context: '{"datasource": {"id": 1, "type": "table"}, "force": false, "quer
   false]], "series_columns": [], "post_processing": [{"operation": "pivot", "options":
   {"index": ["alert_month_start"], "columns": [], "aggregates": {"Spurious findings":
   {"operator": "mean"}}, "drop_missing_columns": false}}, {"operation": "flatten"}]}],
-  "form_data": {"x_axis": "alert_month_start", "time_grain_sqla": "P1M", "metrics":
-  [{"expressionType": "SIMPLE", "column": {"column_name": "spurious_findings"}, "aggregate":
-  "SUM", "label": "Spurious findings", "optionName": "metric_spurious_findings_sum"}],
-  "row_limit": 500, "x_axis_title": "CDSCO alert month", "y_axis_title": "spurious
-  findings (single digits - not a trend)", "rich_tooltip": true, "viz_type": "echarts_timeseries_bar",
-  "datasource": "1__table"}, "result_format": "json", "result_type": "full"}'
+  "form_data": {"x_axis_title_margin": 30, "y_axis_title_margin": 50, "x_axis": "alert_month_start",
+  "time_grain_sqla": "P1M", "metrics": [{"expressionType": "SIMPLE", "column": {"column_name":
+  "spurious_findings"}, "aggregate": "SUM", "label": "Spurious findings", "optionName":
+  "metric_spurious_findings_sum"}], "row_limit": 500, "x_axis_title": "CDSCO alert
+  month", "y_axis_title": "spurious findings (small counts - not a trend)", "rich_tooltip":
+  true, "viz_type": "echarts_timeseries_bar", "datasource": "1__table"}, "result_format":
+  "json", "result_type": "full"}'
 cache_timeout: null
 uuid: 27cce6b9-6ebc-4c35-80c9-9e37c246c8b0
 version: 1.0.0

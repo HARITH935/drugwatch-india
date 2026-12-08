@@ -107,7 +107,7 @@ def main() -> None:
                 "metrics": [metric("spurious_findings", "SUM", "Spurious findings")],
                 "row_limit": 500,
                 "x_axis_title": "CDSCO alert month",
-                "y_axis_title": "spurious findings (single digits - not a trend)",
+                "y_axis_title": "spurious findings (small counts - not a trend)",
                 "rich_tooltip": True,
             },
         ),

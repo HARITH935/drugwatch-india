@@ -4,6 +4,8 @@ certified_by: null
 certification_details: null
 viz_type: echarts_timeseries
 params:
+  x_axis_title_margin: 30
+  y_axis_title_margin: 50
   x_axis: alert_month_start
   time_grain_sqla: P1M
   metrics:
@@ -32,12 +34,13 @@ query_context: '{"datasource": {"id": 1, "type": "table"}, "force": false, "quer
   false]], "series_columns": [], "post_processing": [{"operation": "pivot", "options":
   {"index": ["alert_month_start"], "columns": [], "aggregates": {"Laboratories reporting":
   {"operator": "mean"}}, "drop_missing_columns": false}}, {"operation": "flatten"}]}],
-  "form_data": {"x_axis": "alert_month_start", "time_grain_sqla": "P1M", "metrics":
-  [{"expressionType": "SIMPLE", "column": {"column_name": "reporting_labs"}, "aggregate":
-  "SUM", "label": "Laboratories reporting", "optionName": "metric_reporting_labs_sum"}],
-  "row_limit": 500, "x_axis_title": "CDSCO alert month", "y_axis_title": "distinct
-  laboratories named", "rich_tooltip": true, "viz_type": "echarts_timeseries", "datasource":
-  "1__table"}, "result_format": "json", "result_type": "full"}'
+  "form_data": {"x_axis_title_margin": 30, "y_axis_title_margin": 50, "x_axis": "alert_month_start",
+  "time_grain_sqla": "P1M", "metrics": [{"expressionType": "SIMPLE", "column": {"column_name":
+  "reporting_labs"}, "aggregate": "SUM", "label": "Laboratories reporting", "optionName":
+  "metric_reporting_labs_sum"}], "row_limit": 500, "x_axis_title": "CDSCO alert month",
+  "y_axis_title": "distinct laboratories named", "rich_tooltip": true, "viz_type":
+  "echarts_timeseries", "datasource": "1__table"}, "result_format": "json", "result_type":
+  "full"}'
 cache_timeout: null
 uuid: c3b87e9e-b1c1-48f8-bad1-5c1f44b13451
 version: 1.0.0

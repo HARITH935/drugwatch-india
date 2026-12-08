@@ -4437,6 +4437,23 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
       stranger reaches nothing.
     - Seen, not fixed (cosmetic, predates this): on the bar charts the axis titles overlap the
       tick labels.
+- [x] **J. Axis titles no longer sit on top of the axis numbers** (2026-12-08)
+    - Superset draws an axis title 15 px from its axis unless a chart says otherwise, and none of
+      ours did, so "batches reported" crossed "900" and "600" on every bar chart. `ensure_chart`
+      now gives any chart with an axis title 30 px below and 50 px beside (a chart can still set
+      its own), so all six charts and any future one get it.
+    - Two titles changed to stay readable and true: the testing-state chart's title was cut off
+      on its half-width chart ("...where the medicine was mad"), now "(NOT where it was made)";
+      the spurious axis said "single digits", but one month had 10, now "small counts".
+    - Verified: screenshots of all six charts on the local Superset, then the same live through
+      the website (all four tabs, 0 "no chart definition", 0 Superset responses >= 400);
+      `provision_render.sh`: "20 charts match the bundle"; a stranger still reaches nothing.
+    - The export also wrote out the colour list of the palette the dashboards already use
+      (`color_scheme_domain`). Superset fills it in when a dashboard is opened in a browser; the
+      colours are unchanged.
+    - Seen, not fixed: on the category bar charts (states, kinds of medicine) ECharts shows only
+      every few names under the bars, to stop them overlapping. The table beside each chart and
+      the hover tooltip give every name.
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
@@ -4807,3 +4824,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-07 | Dashboards wait for a sleeping Superset (retry every 5 s, up to 3 min, then Try again) instead of failing after 6 s; Render's free-hour budget (~6 h spare in a 31-day month) recorded as a risk | `DashboardEmbed.tsx` |
 | 2026-12-07 | Live dashboards were empty: `SITE_URL` was never set on Superset's Render service, so frame-ancestors named localhost. Set it; production Superset now refuses to start without it; the iframe is sized | `superset_config.py`, `DashboardEmbed.tsx` |
 | 2026-12-08 | Live dashboards showed every chart twice: chart slots now carry the chart's uuid, export refuses a doubled layout, and provisioning overwrites existing charts (import-dashboards never did). Dashboard texts state no counts that go stale | `dashboards.py`, `export_assets.py`, `overwrite_charts.py`, `provision_render.sh` |
+| 2026-12-08 | Axis titles were drawn on the axis numbers: every chart with an axis title now gets 30/50 px gaps by default (`ensure_chart`); two titles shortened or corrected | `dashboards.py`, `build_states_dashboard.py`, `build_spurious_dashboard.py` |

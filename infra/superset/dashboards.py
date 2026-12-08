@@ -196,6 +196,11 @@ def ensure_chart(
     superset: Superset, name: str, dataset_id: int, viz_type: str, params: dict[str, Any]
 ) -> int:
     """Create or update a chart by name. Returns its id."""
+    # Room for axis titles. Superset draws an axis title 15 px from its axis unless told otherwise,
+    # which puts it on top of the axis's own numbers and labels ("batches reported" crossed "900").
+    # These are the gaps in px; a chart can still set its own.
+    if "x_axis_title" in params or "y_axis_title" in params:
+        params = {"x_axis_title_margin": 30, "y_axis_title_margin": 50, **params}
     payload = {
         "slice_name": name,
         "viz_type": viz_type,

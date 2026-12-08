@@ -4,6 +4,8 @@ certified_by: null
 certification_details: null
 viz_type: echarts_timeseries_bar
 params:
+  x_axis_title_margin: 30
+  y_axis_title_margin: 50
   x_axis: state_name
   metrics:
   - expressionType: SIMPLE
@@ -32,13 +34,13 @@ query_context: '{"datasource": {"id": 5, "type": "table"}, "force": false, "quer
   false]], "series_columns": [], "post_processing": [{"operation": "pivot", "options":
   {"index": ["state_name"], "columns": [], "aggregates": {"Batches reported, made
   here": {"operator": "mean"}}, "drop_missing_columns": false}}, {"operation": "flatten"}]}],
-  "form_data": {"x_axis": "state_name", "metrics": [{"expressionType": "SIMPLE", "column":
-  {"column_name": "reports_made_here"}, "aggregate": "SUM", "label": "Batches reported,
-  made here", "optionName": "metric_reports_made_here_sum"}], "row_limit": 15, "x_axis_title":
-  "manufacturing state", "y_axis_title": "batches reported", "x_axis_sort": "Batches
-  reported, made here", "x_axis_sort_asc": false, "rich_tooltip": true, "viz_type":
-  "echarts_timeseries_bar", "datasource": "5__table"}, "result_format": "json", "result_type":
-  "full"}'
+  "form_data": {"x_axis_title_margin": 30, "y_axis_title_margin": 50, "x_axis": "state_name",
+  "metrics": [{"expressionType": "SIMPLE", "column": {"column_name": "reports_made_here"},
+  "aggregate": "SUM", "label": "Batches reported, made here", "optionName": "metric_reports_made_here_sum"}],
+  "row_limit": 15, "x_axis_title": "manufacturing state", "y_axis_title": "batches
+  reported", "x_axis_sort": "Batches reported, made here", "x_axis_sort_asc": false,
+  "rich_tooltip": true, "viz_type": "echarts_timeseries_bar", "datasource": "5__table"},
+  "result_format": "json", "result_type": "full"}'
 cache_timeout: null
 uuid: d4d8cbd8-2fb1-4696-9912-789fc749c4f3
 version: 1.0.0
