@@ -21,4 +21,7 @@ drugwatch:
       password: "{{ env_var('POSTGRES_PASSWORD') }}"
       dbname: "{{ env_var('POSTGRES_DB', 'drugwatch') }}"
       schema: gold # where models land when they don't name their own schema: the gold layer
-      threads: 4 # how many models dbt builds at once
+      # How many models/tests dbt runs at once. 2, not 4 (audit fix T5, 2026-12-09): Docker has
+      # 2.85 GiB on this 8 GB Mac, and 4 heavy test queries at once ran Postgres out of memory
+      # ("recovery mode", 73 errors) while MLflow and the risk API were also up.
+      threads: 2

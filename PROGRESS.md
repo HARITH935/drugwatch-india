@@ -4692,8 +4692,14 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
           monthly run, which publishes; the unit test covers it. (`tasks test` ends with a
           `MissingGreenlet` error while closing its DB connection - an unchanged task does the
           same, so it is Airflow's own teardown, not this change.)
-    - [ ] T5. dbt threads 4 -> 2 (Docker has 2.85 GiB; 4 threads crashed local Postgres while
-          MLflow and the risk API were up; 2 threads: 83/83 pass)
+    - [x] **T5. dbt runs 2 queries at a time, not 4** (2026-12-09; `dbt/profiles.yml`). Docker
+          has 2.85 GiB on this 8 GB Mac (more would starve Spark, which runs outside it). In the
+          audit, `dbt test` with 4 threads put Postgres into "recovery mode" (73 errors) while
+          MLflow, the risk API and Superset were up - and Spark was reading RustFS too, so 4
+          threads is the likely cause, not a proven one. CI never runs `dbt build` (parse only).
+          Stress test with MLflow (1.6 GiB), the risk API and Superset all up: `dbt build`
+          115/115, 0 errors, 80 s (past 4-thread `dbt_build` runs: 51-162 s); Postgres peaked at
+          182 MiB and stayed up.
     - [ ] T6. Small: the live risk test skips when the service is down; unknown pages say "not
           found" instead of sending strangers to /login; GitHub Actions pinned to commit SHAs
 
