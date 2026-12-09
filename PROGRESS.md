@@ -4725,6 +4725,15 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
           tags pointed at today, so nothing changes in behaviour). `repo-checks.sh` check 5
           fails CI on any unpinned `uses:` (proved by putting one `@v4` back: it named the line
           and failed).
+        - **Live** (CI all green with the pinned actions; only the API and website redeployed):
+          `/this-page-does-not-exist`, `/drugs/x/notes` and `/api/does-not-exist` -> 404 with
+          "Not found" and no redirect; `/watchlist` -> login; real pages unchanged (their HTML
+          carries "Not found" only inside Next.js's hidden page data - never shown).
+          `production.spec.ts`: the login-to-watchlist test passed on the rerun; the two
+          Superset tests (guest token 503, Superset API past 30 s) failed while Superset was
+          asleep (free plan) and this Mac was sleeping mid-check (pmset: repeated "Entering
+          Sleep state"), so not attributable to T6, which did not redeploy Superset. A clean
+          rerun with Superset woken first is still to do.
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
