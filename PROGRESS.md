@@ -4635,6 +4635,24 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
           old one deleted. Also: the website now waits 20 s (not 5 s) for this one call - the
           API's own two calls to Google may take 5 s each, and the one-time code is spent even
           if the website gives up. Tests: frontend unit 109 (2 new: the two waits), e2e Google 12.
+- [ ] **T. Audit fixes** (2026-12-09: a module-by-module audit found no broken integration -
+      every build, test suite and live check passed - but these gaps, fixed one step at a time,
+      worst first)
+    - [x] **T1. Stuck backfill run closed** (2026-12-09): `manual__2026-11-19T05:38:48` (2018-01
+          to 2018-06) had said "running" for 3 weeks - 7 tasks never started, 2 waiting to retry.
+          Unpausing the DAG would have resumed it. Marked failed through Airflow's REST API (what
+          the UI's button calls, so Airflow closed the 9 tasks itself: all "skipped"), with a
+          note on the run. Verified: 0 runs running or queued in any DAG; backfill still paused.
+    - [ ] T2. Security headers on the website (none but Vercel's HSTS: the login page can be
+          framed)
+    - [ ] T3. Google sign-in refuses to start without a real https return address (the API
+          falls back to a localhost one)
+    - [ ] T4. One shared Airflow pool for the monthly and backfill DAGs (both write silver,
+          Postgres and gold; each only limits itself)
+    - [ ] T5. dbt threads 4 -> 2 (Docker has 2.85 GiB; 4 threads crashed local Postgres while
+          MLflow and the risk API were up; 2 threads: 83/83 pass)
+    - [ ] T6. Small: the live risk test skips when the service is down; unknown pages say "not
+          found" instead of sending strangers to /login; GitHub Actions pinned to commit SHAs
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
