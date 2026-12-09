@@ -4,6 +4,8 @@ import { parseEnv } from "node:util";
 
 import type { NextConfig } from "next";
 
+import { securityHeaders } from "./src/lib/security-headers";
+
 // One .env for the whole repo (CLAUDE.md §10), but only the keys the frontend needs are read from
 // it. The same file holds the database, JWT and Superset secrets, and this server has no business
 // holding them - the least-privilege rule ml-serving's compose test already enforces for risk-api.
@@ -45,6 +47,10 @@ const nextConfig: NextConfig = {
       { source: "/drugs/search", destination: "/search", permanent: false },
       { source: "/manufacturers/search", destination: "/search", permanent: false },
     ];
+  },
+  // Every page and route: no framing by other sites, no type sniffing, etc. (security-headers.ts)
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders(process.env.NEXT_PUBLIC_SUPERSET_URL) }];
   },
   // This app is the project root, stated rather than guessed: Next.js otherwise walks upwards
   // looking for lockfiles, and found an unrelated one in the home folder on this Mac.

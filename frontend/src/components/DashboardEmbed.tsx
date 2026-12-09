@@ -4,6 +4,7 @@ import { embedDashboard, type EmbeddedDashboard } from "@superset-ui/embedded-sd
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { DEFAULT_SUPERSET_URL } from "@/lib/security-headers"; // the same default the CSP allows
 
 // The only client-side JavaScript this site writes itself: embedding an iframe is something
 // only the browser can do, and the guest token it needs expires every 5 minutes
@@ -76,7 +77,7 @@ export function DashboardEmbed({
     // Next.js inlines NEXT_PUBLIC_* at build time by replacing this exact expression - the `??`
     // fallback is still evaluated at runtime in the browser, same pattern backend.ts's own
     // DEFAULT_BACKEND_URL uses for the server-side variable.
-    const supersetDomain = process.env.NEXT_PUBLIC_SUPERSET_URL ?? "http://localhost:8088";
+    const supersetDomain = process.env.NEXT_PUBLIC_SUPERSET_URL ?? DEFAULT_SUPERSET_URL;
     const mount = mountRef.current;
     if (!mount) return;
 
