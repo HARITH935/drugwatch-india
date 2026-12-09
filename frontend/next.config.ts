@@ -11,7 +11,13 @@ import type { NextConfig } from "next";
 // (SITE_USERNAME/SITE_PASSWORD, ADR 0021's shared password, are gone: ADR 0022's login replaced
 // them, so src/proxy.ts no longer reads either.)
 // WEBSITE_PROXY_KEY: the secret that lets the API count each visitor, not this server (visitor.ts).
-const FRONTEND_KEYS = ["BACKEND_URL", "NEXT_PUBLIC_SUPERSET_URL", "WEBSITE_PROXY_KEY"] as const;
+// GOOGLE_CLIENT_ID: public (it is in every Google sign-in link); its secret stays on the API.
+const FRONTEND_KEYS = [
+  "BACKEND_URL",
+  "NEXT_PUBLIC_SUPERSET_URL",
+  "WEBSITE_PROXY_KEY",
+  "GOOGLE_CLIENT_ID",
+] as const;
 const rootEnv = path.resolve(process.cwd(), "..", ".env");
 if (existsSync(rootEnv)) {
   const parsed = parseEnv(readFileSync(rootEnv, "utf8"));

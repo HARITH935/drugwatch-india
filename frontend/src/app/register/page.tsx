@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { GoogleButton, OrDivider } from "@/components/GoogleButton";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
@@ -22,6 +23,14 @@ export default async function RegisterPage({ searchParams }: PageProps<"/registe
       </p>
 
       {error && <p role="status">{ERROR_MESSAGES[error] ?? ERROR_MESSAGES.invalid}</p>}
+
+      {/* Signing up with Google needs no password and no confirmation email (ADR 0025). */}
+      {process.env.GOOGLE_CLIENT_ID && (
+        <>
+          <GoogleButton />
+          <OrDivider />
+        </>
+      )}
 
       <form action={registerAction} className="space-y-4">
         <div className="space-y-1">

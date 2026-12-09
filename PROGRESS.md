@@ -4612,7 +4612,17 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
           Tests: backend 266 (21 new) against a **fake Google** (`FakeGoogle`: a local server
           with its own RSA key, so the real signature check runs): 9 token refusals, 9 account
           rules, off-by-default, 2 schema guards.
-    - [ ] S2. Website: the button, `/api/auth/google/start` and `/callback` (state, nonce, PKCE)
+    - [x] **S2. Website** (2026-12-09): "Continue with Google" on login and register (a plain
+          link with Google's "G", shown only when `GOOGLE_CLIENT_ID` is set; no Google script).
+          `/api/auth/google/start` makes `state`, `nonce` and a PKCE verifier, keeps them in a
+          10-minute httpOnly cookie (path-limited to the two routes), sends the person to Google;
+          `/callback` checks `state` (login CSRF), lets the API log them in, writes the usual
+          session and returns them to `next`. The cookie is single-use. Found by e2e: `next start`
+          reports `request.url` as "localhost" whatever the browser used, so a redirect built from
+          it landed on another host without the session - redirects are now relative, and Google's
+          return address comes from the Host header.
+          Tests: frontend unit 107 (10 new, incl. RFC 7636's own PKCE example), e2e 168 (12 new:
+          the trip to Google, a good return, a foreign state, a reused return, a bad code, Cancel).
     - [ ] S3. Google Cloud client (Harith), secrets on Render + Vercel, live test
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered

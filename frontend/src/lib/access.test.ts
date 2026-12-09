@@ -27,6 +27,12 @@ describe("isPublicPath", () => {
     }
   });
 
+  it("opens the two Google sign-in routes, which run before there is any session", () => {
+    expect(isPublicPath("/api/auth/google/start")).toBe(true);
+    expect(isPublicPath("/api/auth/google/callback")).toBe(true);
+    expect(isPublicPath("/api/auth/google/anything-else")).toBe(false);
+  });
+
   it("keeps the watchlist, and anything under a data page, closed", () => {
     for (const path of [
       "/watchlist",

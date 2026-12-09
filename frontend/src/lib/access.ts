@@ -18,6 +18,8 @@ const PUBLIC_PATHS = new Set([
   "/verify", // the link in the confirmation email - often opened in a browser with no session
   "/confirm-email",
   "/style-guide", // the design system's own components, no data
+  "/api/auth/google/start", // "Continue with Google" (ADR 0025): before there is any session
+  "/api/auth/google/callback",
   // The CDSCO and Jan Aushadhi data: open to anyone since ADR 0024.
   "/search",
   "/batches/search",

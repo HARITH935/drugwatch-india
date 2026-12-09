@@ -44,7 +44,11 @@ export default defineConfig({
           // is exactly what these tests need to cover. Run `npm run build` first.
           command: `npx next start --port ${APP_PORT}`,
           url: `http://127.0.0.1:${APP_PORT}`,
-          env: { BACKEND_URL: `http://127.0.0.1:${STUB_PORT}`, WEBSITE_PROXY_KEY: WEBSITE_KEY },
+          env: {
+            BACKEND_URL: `http://127.0.0.1:${STUB_PORT}`,
+            WEBSITE_PROXY_KEY: WEBSITE_KEY,
+            GOOGLE_CLIENT_ID: "e2e-client.apps.googleusercontent.com", // shows the Google button
+          },
         },
       ],
 });

@@ -29,6 +29,7 @@ const ROUTES = {
   POST: {
     "/api/v1/auth/register": () => [202, { status: "accepted" }],
     "/api/v1/auth/login": (_query, body) => login(body),
+    "/api/v1/auth/google": (_query, body) => googleLogin(body),
     "/api/v1/auth/refresh": (_query, body) => refresh(body),
     "/api/v1/auth/logout": () => [204, null],
     "/api/v1/auth/verify": (_query, body) => verify(body),
@@ -162,6 +163,24 @@ function login(body) {
     return problem(401, "Email or password is not correct");
   }
   return [200, tokens(email)];
+}
+
+// "Continue with Google" (ADR 0025). The real API trades the code with Google and checks the
+// signed ID token; here one known code stands for "Google said yes", for the confirmed account.
+// The PKCE verifier and nonce must arrive too, with AuthController's own size rules, so the
+// website is held to sending them.
+const GOOD_GOOGLE_CODE = "good-google-code";
+
+function googleLogin(body) {
+  const verifier = body?.codeVerifier ?? "";
+  const nonce = body?.nonce ?? "";
+  if (verifier.length < 43 || verifier.length > 128 || nonce.length < 16) {
+    return problem(400, "One or more fields are not valid");
+  }
+  if (body?.code !== GOOD_GOOGLE_CODE) {
+    return problem(401, "Google sign-in did not work. Please try again.");
+  }
+  return [200, tokens("sentinel@example.com")];
 }
 
 function refresh(body) {

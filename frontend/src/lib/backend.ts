@@ -329,6 +329,16 @@ export function loginAccount(email: string, password: string): Promise<AuthToken
   return backendPost<AuthTokens>("/api/v1/auth/login", { email, password });
 }
 
+/** "Continue with Google" (ADR 0025): Google's one-time code plus this sign-in's PKCE verifier
+ * and nonce. The API checks Google's signed token and answers like a password login. */
+export function loginWithGoogle(
+  code: string,
+  codeVerifier: string,
+  nonce: string,
+): Promise<AuthTokens> {
+  return backendPost<AuthTokens>("/api/v1/auth/google", { code, codeVerifier, nonce });
+}
+
 export function refreshSession(refreshToken: string): Promise<AuthTokens> {
   return backendPost<AuthTokens>("/api/v1/auth/refresh", { refreshToken });
 }

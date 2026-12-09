@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { GoogleButton, OrDivider } from "@/components/GoogleButton";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
@@ -11,6 +12,10 @@ const ERROR_MESSAGES: Record<string, string> = {
   // repeated here rather than reworded, so the two paths stay indistinguishable end to end.
   invalid: "Email or password is not correct.",
   unavailable: "Login is unavailable right now. Please try again soon.",
+  // "Continue with Google" (ADR 0025)
+  google: "Google sign-in did not work. Please try again.",
+  "google-cancelled": "Google sign-in was cancelled. You can try again, or use your email below.",
+  "google-unavailable": "Google sign-in is not available right now. Please use your email below.",
 };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
@@ -24,6 +29,14 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <h1 className="text-2xl font-bold">Log in</h1>
 
       {error && <p role="status">{ERROR_MESSAGES[error] ?? ERROR_MESSAGES.invalid}</p>}
+
+      {/* Only when the site has a Google client (ADR 0025): otherwise it would lead nowhere. */}
+      {process.env.GOOGLE_CLIENT_ID && (
+        <>
+          <GoogleButton next={next} />
+          <OrDivider />
+        </>
+      )}
 
       <form action={loginAction} className="space-y-4">
         <input type="hidden" name="next" value={next} />
