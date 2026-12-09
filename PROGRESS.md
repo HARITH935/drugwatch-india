@@ -4673,6 +4673,10 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
           with the real jar: unset -> exit 1, "Got: nothing"; trailing slash -> exit 1, names the
           value; correct -> starts, Google on (401 to a fake code); local `.env` -> starts, off
           (503).
+          **Live:** Render "Deploy live" 18:29 IST for image `sha256:73b3a03d...` - the digest CI
+          published from this commit - so the API passed its own check: Render's
+          `GOOGLE_REDIRECT_URI` is right (the 15:25 "Environment updated" event is when Harith
+          fixed it, which is what made Google sign-in work in S3).
     - [x] **T4. The monthly and backfill pipelines never run together** (2026-12-09). Not the
           pool the audit suggested: a pool stops two TASKS running at once but lets the two
           RUNS take turns - the monthly run could validate silver, the backfill rebuild it, and
