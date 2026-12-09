@@ -4586,6 +4586,11 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
       wrong key, non-IP value) + RateLimitFilterTest 2 (a short key refuses to start); frontend
       unit 93 (7 new, `visitor.test.ts`); e2e 154 (2 new: the stub sees the visitor and key
       on every data call of a real page).
+    - **Verified live** after `WEBSITE_PROXY_KEY` was set on Render and Vercel (same value; the
+      production copy is `RENDER_WEBSITE_PROXY_KEY` in the local `.env`): 5 website pages now
+      lower this Mac's direct-API budget by 6, not 1 (52 -> 46) - the API counts them against the
+      visitor. A forged visitor header with a wrong key still counts against the real caller
+      (45 -> 44 -> 43). The first rounds still showed 1 while the redeploys finished.
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
