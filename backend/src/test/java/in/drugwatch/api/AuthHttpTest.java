@@ -121,6 +121,20 @@ class AuthHttpTest {
     }
 
     @Test
+    void google_sign_in_is_off_until_it_is_configured() {
+        // No GOOGLE_CLIENT_ID/SECRET in this context: a 503 the website can show as "use your
+        // email instead", not a 401 that reads as a wrong account.
+        client.post()
+                .uri("/api/v1/auth/google")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"code\":\"c\",\"codeVerifier\":\"%s\",\"nonce\":\"nonce-of-this-sign-in\"}"
+                        .formatted("v".repeat(43)))
+                .exchange()
+                .expectStatus()
+                .isEqualTo(503);
+    }
+
+    @Test
     void a_short_password_is_refused() {
         client.post()
                 .uri("/api/v1/auth/register")

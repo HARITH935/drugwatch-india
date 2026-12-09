@@ -130,6 +130,24 @@ class AppSchemaTest {
     }
 
     @Test
+    void every_account_keeps_a_way_in() {
+        // ADR 0025: a password, a Google link, or both - never neither, or nobody could log in.
+        assertThatThrownBy(() -> sql().sql("INSERT INTO app.users (email) VALUES ('nobody@example.com')")
+                        .update())
+                .hasMessageContaining("users_have_a_way_in");
+    }
+
+    @Test
+    void one_google_account_reaches_at_most_one_account() {
+        sql().sql("INSERT INTO app.users (email, google_subject) VALUES ('a@example.com', 'google-1')")
+                .update();
+        assertThatThrownBy(() -> sql().sql(
+                                "INSERT INTO app.users (email, google_subject) VALUES ('b@example.com', 'google-1')")
+                        .update())
+                .hasMessageContaining("users_google_subject_key");
+    }
+
+    @Test
     void the_same_email_cannot_register_twice() {
         insertUser("once@example.com");
         assertThatThrownBy(() -> insertUser("once@example.com")).hasMessageContaining("users_email_key");

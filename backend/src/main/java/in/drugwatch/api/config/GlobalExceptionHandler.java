@@ -84,6 +84,12 @@ public class GlobalExceptionHandler {
      * <p>503 with a flat message: the detail is in the log, because a client does not need to
      * learn that the dashboard service exists, where it is, or what it said.
      */
+    /** Google sign-in is not set up here: the website shows the email form instead. */
+    @ExceptionHandler(in.drugwatch.api.auth.domain.GoogleSignIn.NotConfiguredException.class)
+    public ResponseEntity<Map<String, Object>> googleNotConfigured(RuntimeException error) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, error.getMessage(), Map.of());
+    }
+
     @ExceptionHandler(GuestTokenService.DashboardUnavailableException.class)
     public ResponseEntity<Map<String, Object>> dashboardUnavailable(
             GuestTokenService.DashboardUnavailableException error) {

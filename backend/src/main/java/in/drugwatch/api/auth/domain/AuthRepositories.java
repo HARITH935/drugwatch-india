@@ -13,6 +13,8 @@ interface UserRepository extends JpaRepository<UserEntity, Long> {
     Optional<UserEntity> findByEmail(String email);
 
     boolean existsByEmail(String email);
+
+    Optional<UserEntity> findByGoogleSubject(String googleSubject);
 }
 
 interface RefreshTokenRepository extends JpaRepository<RefreshTokenEntity, Long> {

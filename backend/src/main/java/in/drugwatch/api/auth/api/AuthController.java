@@ -58,6 +58,17 @@ public class AuthController {
     }
 
     @Operation(
+            summary = "Log in with Google",
+            description = "The website's half of \"Continue with Google\" (ADR 0025): Google's one-time"
+                    + " code, the PKCE verifier and the nonce from the same sign-in. Returns the same"
+                    + " tokens as a password login. An account with the same email is joined, not"
+                    + " duplicated. 503 if Google sign-in is not set up on this server.")
+    @PostMapping("/google")
+    public AuthService.Tokens google(@Valid @RequestBody GoogleRequest request) {
+        return auth.loginWithGoogle(request.code(), request.codeVerifier(), request.nonce());
+    }
+
+    @Operation(
             summary = "Trade a refresh token for a new pair",
             description = "The old refresh token stops working. Presenting one twice is treated as a"
                     + " stolen token: every session for that account is revoked.")
@@ -98,4 +109,10 @@ public class AuthController {
     public record RefreshRequest(@NotBlank @Size(max = 100) String refreshToken) {}
 
     public record VerifyRequest(@NotBlank @Size(max = 100) String token) {}
+
+    /** PKCE verifiers are 43-128 characters by definition (RFC 7636 §4.1). */
+    public record GoogleRequest(
+            @NotBlank @Size(max = 2048) String code,
+            @NotBlank @Size(min = 43, max = 128) String codeVerifier,
+            @NotBlank @Size(min = 16, max = 128) String nonce) {}
 }

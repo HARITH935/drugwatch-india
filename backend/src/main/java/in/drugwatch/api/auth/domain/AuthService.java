@@ -45,6 +45,7 @@ public class AuthService {
     private final PasswordEncoder passwords;
     private final AccessTokens accessTokens;
     private final AuthMailer mailer;
+    private final GoogleSignIn google;
     private final Clock clock;
 
     AuthService(
@@ -54,6 +55,7 @@ public class AuthService {
             PasswordEncoder passwords,
             AccessTokens accessTokens,
             AuthMailer mailer,
+            GoogleSignIn google,
             Clock clock) {
         this.users = users;
         this.refreshTokens = refreshTokens;
@@ -61,6 +63,7 @@ public class AuthService {
         this.passwords = passwords;
         this.accessTokens = accessTokens;
         this.mailer = mailer;
+        this.google = google;
         this.clock = clock;
     }
 
@@ -130,10 +133,57 @@ public class AuthService {
             throw new InvalidCredentialsException("Email or password is not correct");
         }
         UserEntity user = found.get();
+        if (user.getPasswordHash() == null) {
+            // A Google-only account (ADR 0025) has no password. Same cost and same message as a
+            // wrong one, so this endpoint still cannot be used to learn which emails use Google.
+            passwords.matches(password, DUMMY_HASH);
+            throw new InvalidCredentialsException("Email or password is not correct");
+        }
         if (!passwords.matches(password, user.getPasswordHash())) {
             throw new InvalidCredentialsException("Email or password is not correct");
         }
         return issueTokensFor(user);
+    }
+
+    /**
+     * "Continue with Google" (ADR 0025): the website hands over Google's one-time code, and this
+     * logs the person in - into the account Google has used before, or the account with the same
+     * email (joined, see {@link UserEntity#linkGoogle}), or a new one.
+     *
+     * <p>Only an email Google itself has confirmed is accepted: joining accounts on an unconfirmed
+     * address would let anyone with a Google account that merely claims your email into yours.
+     */
+    @Transactional
+    public Tokens loginWithGoogle(String code, String codeVerifier, String nonce) {
+        if (!google.enabled()) {
+            throw new GoogleSignIn.NotConfiguredException();
+        }
+        GoogleSignIn.GoogleIdentity identity = google.verify(code, codeVerifier, nonce);
+        if (!identity.emailVerified()) {
+            throw new InvalidCredentialsException(
+                    "Google has not confirmed this email address yet, so it cannot be used to log in here.");
+        }
+        Optional<UserEntity> known = users.findByGoogleSubject(identity.subject());
+        if (known.isPresent()) {
+            return issueTokensFor(known.get());
+        }
+
+        String email = normalise(identity.email());
+        Optional<UserEntity> sameEmail = users.findByEmail(email);
+        if (sameEmail.isPresent()) {
+            UserEntity user = sameEmail.get();
+            if (user.getGoogleSubject() != null) {
+                // This address is already joined to a DIFFERENT Google account (Google ids never
+                // change, so this one is not the same person's). Refused rather than re-pointed.
+                log.warn("Google sign-in refused: the email is linked to another Google account");
+                throw new InvalidCredentialsException(GoogleSignIn.FAILED);
+            }
+            user.linkGoogle(identity.subject());
+            log.info("a Google account was joined to an existing account");
+            return issueTokensFor(user);
+        }
+
+        return issueTokensFor(users.save(UserEntity.fromGoogle(email, identity.subject())));
     }
 
     /**

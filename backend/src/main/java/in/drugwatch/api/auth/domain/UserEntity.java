@@ -26,8 +26,13 @@ class UserEntity {
     @Column(nullable = false, unique = true)
     private String email;
 
-    @Column(name = "password_hash", nullable = false)
+    /** Null for an account that has only ever used Google (ADR 0025). */
+    @Column(name = "password_hash")
     private String passwordHash;
+
+    /** Google's id for this person (the ID token's {@code sub}), once they have used Google. */
+    @Column(name = "google_subject", unique = true)
+    private String googleSubject;
 
     @Column(nullable = false)
     private String role = "USER";
@@ -46,6 +51,14 @@ class UserEntity {
         this.passwordHash = passwordHash;
     }
 
+    /** A new account made by "Continue with Google": no password, and Google confirmed the email. */
+    static UserEntity fromGoogle(String email, String googleSubject) {
+        UserEntity user = new UserEntity(email, null);
+        user.googleSubject = googleSubject;
+        user.emailVerified = true;
+        return user;
+    }
+
     Long getId() {
         return id;
     }
@@ -58,6 +71,10 @@ class UserEntity {
         return passwordHash;
     }
 
+    String getGoogleSubject() {
+        return googleSubject;
+    }
+
     String getRole() {
         return role;
     }
@@ -68,5 +85,22 @@ class UserEntity {
 
     void markEmailVerified() {
         this.emailVerified = true;
+    }
+
+    /**
+     * Join a Google account to this one (same email, ADR 0025). Google has just proved the person
+     * owns the address, so the address counts as confirmed from now on.
+     *
+     * <p>If the address was NOT confirmed before, the password is removed. Whoever set it never
+     * proved they own the address - it may be somebody who registered a stranger's email first,
+     * waiting for the real owner to arrive. Keeping that password would hand them the owner's
+     * account ("pre-account takeover"). An owner who wants a password can register it later.
+     */
+    void linkGoogle(String subject) {
+        if (!emailVerified) {
+            passwordHash = null;
+        }
+        googleSubject = subject;
+        emailVerified = true;
     }
 }

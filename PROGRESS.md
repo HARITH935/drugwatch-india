@@ -4600,6 +4600,20 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
     - e2e now asks for the label "Password" exactly: the button's "Show password" also matched.
     - Tests: frontend unit 97 (4 new), e2e 156 (2 new: the eye in a real browser, desktop +
       mobile); axe still passes on login and register.
+- [ ] **S. "Continue with Google"** ([ADR 0025](docs/adr/0025-continue-with-google.md); approved
+      2026-12-09: Google as a new service, our own redirect button, accounts joined by email)
+    - [x] **S1. API** (2026-12-09): `POST /api/v1/auth/google` trades Google's one-time code
+          (+ PKCE verifier, client secret) for the ID token and checks signature (Google's JWKS),
+          issuer, audience, expiry and nonce (`GoogleSignIn`); then finds the account by Google
+          id, else joins the same-email account (only if Google confirmed the email; an
+          unconfirmed account's password is removed - pre-account takeover), else creates one.
+          Flyway V3: `google_subject` unique, `password_hash` optional, CHECK "a way in". Off
+          (503) until `GOOGLE_CLIENT_ID`/`SECRET` are set. No new library.
+          Tests: backend 266 (21 new) against a **fake Google** (`FakeGoogle`: a local server
+          with its own RSA key, so the real signature check runs): 9 token refusals, 9 account
+          rules, off-by-default, 2 schema guards.
+    - [ ] S2. Website: the button, `/api/auth/google/start` and `/callback` (state, nonce, PKCE)
+    - [ ] S3. Google Cloud client (Harith), secrets on Render + Vercel, live test
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
@@ -4978,3 +4992,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-08 | Price comparison rebuilt as Jan Aushadhi only, exact matches only (same ingredient words in order, form, strengths); new prices API and drug-page section | ADR 0023, `ingredient_words.py`, `mart_price_compare.sql`, `prices/` |
 | 2026-12-08 | Data open to anyone again (website + API), Harith's decision; a verbal permission via Harith's professor was reported but cannot be obtained in writing, so the open requests are what count (refusal -> revert `f0eb0ed`). Only the watchlist needs a confirmed email; Superset stays embed-only | ADR 0024, `SecurityConfig.java`, `frontend/src/lib/access.ts` |
 | 2026-12-09 | Rate limit per website visitor: the website sends the visitor's address with a shared secret; the API trusts it only with that secret (not X-Forwarded-For, which anyone can forge) | ADR 0024 amendment 2, `RateLimitFilter.java`, `visitor.ts` |
+| 2026-12-09 | "Continue with Google" approved (new outside service): OIDC code flow + PKCE through our own servers, our own button (no Google script on the site), same-email accounts joined only when Google confirmed the email; an unconfirmed account's password is removed on joining | ADR 0025, `GoogleSignIn.java`, `V3__google_sign_in.sql` |
