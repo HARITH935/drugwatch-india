@@ -6,6 +6,10 @@ import { visitorHeaders } from "@/lib/visitor";
 
 const DEFAULT_BACKEND_URL = "http://localhost:8080";
 const TIMEOUT_MS = 5_000; // a hung backend must not hang the page: it shows a calm fallback instead
+// Google sign-in waits longer: the API itself calls Google (code exchange, then Google's keys) with
+// 5 s timeouts EACH, so a 5 s wait here could give up while the API was still finishing - and the
+// one-time code is spent either way, so the person would have to start again.
+export const GOOGLE_SIGN_IN_TIMEOUT_MS = 20_000;
 
 export function backendUrl(): string {
   return process.env.BACKEND_URL ?? DEFAULT_BACKEND_URL;
@@ -287,6 +291,7 @@ export async function backendPost<T>(
   path: string,
   body: unknown,
   extraHeaders: HeadersInit = {},
+  timeoutMs: number = TIMEOUT_MS,
 ): Promise<T> {
   let response: Response;
   try {
@@ -294,7 +299,7 @@ export async function backendPost<T>(
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json", ...extraHeaders },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (error) {
     throw new BackendError(null, `backend unreachable for ${path}: ${String(error)}`);
@@ -336,7 +341,12 @@ export function loginWithGoogle(
   codeVerifier: string,
   nonce: string,
 ): Promise<AuthTokens> {
-  return backendPost<AuthTokens>("/api/v1/auth/google", { code, codeVerifier, nonce });
+  return backendPost<AuthTokens>(
+    "/api/v1/auth/google",
+    { code, codeVerifier, nonce },
+    {},
+    GOOGLE_SIGN_IN_TIMEOUT_MS,
+  );
 }
 
 export function refreshSession(refreshToken: string): Promise<AuthTokens> {

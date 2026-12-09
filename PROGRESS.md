@@ -4600,7 +4600,7 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
     - e2e now asks for the label "Password" exactly: the button's "Show password" also matched.
     - Tests: frontend unit 97 (4 new), e2e 156 (2 new: the eye in a real browser, desktop +
       mobile); axe still passes on login and register.
-- [ ] **S. "Continue with Google"** ([ADR 0025](docs/adr/0025-continue-with-google.md); approved
+- [x] **S. "Continue with Google"** ([ADR 0025](docs/adr/0025-continue-with-google.md); approved
       2026-12-09: Google as a new service, our own redirect button, accounts joined by email)
     - [x] **S1. API** (2026-12-09): `POST /api/v1/auth/google` trades Google's one-time code
           (+ PKCE verifier, client secret) for the ID token and checks signature (Google's JWKS),
@@ -4623,7 +4623,18 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
           return address comes from the Host header.
           Tests: frontend unit 107 (10 new, incl. RFC 7636's own PKCE example), e2e 168 (12 new:
           the trip to Google, a good return, a foreign state, a reused return, a bad code, Cancel).
-    - [ ] S3. Google Cloud client (Harith), secrets on Render + Vercel, live test
+    - [x] **S3. Live** (2026-12-09): Google Cloud project + OAuth web client (Harith), the
+          redirect URI registered under "Authorized redirect URIs" (the "JavaScript origins" box
+          refuses a path). `GOOGLE_CLIENT_ID` on Vercel; id, secret and `GOOGLE_REDIRECT_URI` on
+          Render (the secret never on Vercel). Checked live: the API answers 401, not 503 (Google
+          is on); the button shows; `/start` sends Google the right client, return address, S256
+          challenge and `prompt=select_account`, and sets the cookie `Secure; HttpOnly;
+          SameSite=lax; Path=/api/auth/google; Max-Age=600`. Harith's first real try ended on
+          the generic "did not work" message (cause not seen: the API logs Google's exact reason
+          only in Render's logs); after re-checking the Render settings, the next try worked. The secret was once pasted into a chat, so it was rotated and the
+          old one deleted. Also: the website now waits 20 s (not 5 s) for this one call - the
+          API's own two calls to Google may take 5 s each, and the one-time code is spent even
+          if the website gives up. Tests: frontend unit 109 (2 new: the two waits), e2e Google 12.
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
@@ -5003,3 +5014,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-08 | Data open to anyone again (website + API), Harith's decision; a verbal permission via Harith's professor was reported but cannot be obtained in writing, so the open requests are what count (refusal -> revert `f0eb0ed`). Only the watchlist needs a confirmed email; Superset stays embed-only | ADR 0024, `SecurityConfig.java`, `frontend/src/lib/access.ts` |
 | 2026-12-09 | Rate limit per website visitor: the website sends the visitor's address with a shared secret; the API trusts it only with that secret (not X-Forwarded-For, which anyone can forge) | ADR 0024 amendment 2, `RateLimitFilter.java`, `visitor.ts` |
 | 2026-12-09 | "Continue with Google" approved (new outside service): OIDC code flow + PKCE through our own servers, our own button (no Google script on the site), same-email accounts joined only when Google confirmed the email; an unconfirmed account's password is removed on joining | ADR 0025, `GoogleSignIn.java`, `V3__google_sign_in.sql` |
+| 2026-12-09 | "Continue with Google" live: Google Cloud client created by Harith (secret rotated after being pasted in a chat; it lives only on Render); real sign-in verified. The website waits 20 s for this call, longer than the API's own two 5 s calls to Google | ADR 0025, `backend.ts` |
