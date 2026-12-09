@@ -160,7 +160,7 @@ test.describe("the deployed site, to a confirmed reader", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/login");
     await page.getByLabel("Email").fill(READER_EMAIL!);
-    await page.getByLabel("Password").fill(READER_PASSWORD!);
+    await page.getByLabel("Password", { exact: true }).fill(READER_PASSWORD!);
     await page.getByRole("button", { name: "Log in" }).click();
     await page.waitForURL(`${BASE_URL}/`);
   });

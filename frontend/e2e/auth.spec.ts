@@ -11,7 +11,7 @@ const PASSWORD = "a-secret-password-12";
 test("registering shows the same message regardless of what happened", async ({ page }) => {
   await page.goto("/register");
   await page.getByLabel("Email").fill("someone@example.com");
-  await page.getByLabel("Password").fill("a-long-enough-password");
+  await page.getByLabel("Password", { exact: true }).fill("a-long-enough-password");
   await page.getByRole("button", { name: "Register" }).click();
 
   await expect(page).toHaveURL(/\/register\/check-email$/);
@@ -22,7 +22,7 @@ test("logging in with the wrong password shows a generic error", async ({ page }
   const header = headerOf(page);
   await page.goto("/login");
   await page.getByLabel("Email").fill(EMAIL);
-  await page.getByLabel("Password").fill("not-the-right-password");
+  await page.getByLabel("Password", { exact: true }).fill("not-the-right-password");
   await page.getByRole("button", { name: "Log in" }).click();
 
   await expect(page).toHaveURL(/\/login\?error=invalid$/);
@@ -35,7 +35,7 @@ test("logging in, then out, round-trips the header's session state", async ({ pa
   const header = headerOf(page);
   await page.goto("/login");
   await page.getByLabel("Email").fill(EMAIL);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();
 
   await expect(page).toHaveURL("/");
@@ -61,4 +61,15 @@ test("a working verification link confirms the address", async ({ page }) => {
 test("an expired or already-used verification link says so, not a crash", async ({ page }) => {
   await page.goto("/verify?token=already-used");
   await expect(page.getByRole("heading", { name: "That link didn't work" })).toBeVisible();
+});
+
+test("the eye button shows and hides the password before logging in", async ({ page }) => {
+  await page.goto("/login");
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill("a-secret-password-12");
+
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Hide password" }).click();
+  await expect(password).toHaveAttribute("type", "password");
 });

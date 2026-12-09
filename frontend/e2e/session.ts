@@ -10,7 +10,7 @@ export const UNCONFIRMED = "unconfirmed@example.com";
 export async function logIn(page: Page, email = READER) {
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();
   await page.waitForURL("/");
 }

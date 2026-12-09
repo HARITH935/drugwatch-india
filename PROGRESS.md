@@ -4591,6 +4591,15 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
       lower this Mac's direct-API budget by 6, not 1 (52 -> 46) - the API counts them against the
       visitor. A forged visitor header with a wrong key still counts against the real caller
       (45 -> 44 -> 43). The first rounds still showed 1 while the redeploys finished.
+- [x] **R. Show/hide password (eye button)** (2026-12-09)
+    - `PasswordInput` (`frontend/src/components/ui/`) on the login and register pages: an eye
+      button switches the box between hidden and plain text. Its label says what it will do
+      ("Show password" / "Hide password"); it is `type="button"`, so it never sends the form; the
+      password is hidden again the moment the form is sent (a browser may otherwise remember it
+      as ordinary text). Without JavaScript it is a normal password box.
+    - e2e now asks for the label "Password" exactly: the button's "Show password" also matched.
+    - Tests: frontend unit 97 (4 new), e2e 156 (2 new: the eye in a real browser, desktop +
+      mobile); axe still passes on login and register.
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.

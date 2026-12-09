@@ -55,7 +55,7 @@ test("the watchlist sends a stranger to log in, and back to it afterwards", asyn
   await expect(page).toHaveURL(/\/login\?next=%2Fwatchlist/);
 
   await page.getByLabel("Email").fill(READER);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();
 
   await expect(page).toHaveURL("/watchlist");
@@ -90,7 +90,7 @@ test("login never sends a reader to another site", async ({ page }) => {
   // An "open redirect": a real login page that forwards to a look-alike after signing in.
   await page.goto("/login?next=" + encodeURIComponent("//evil.example/steal"));
   await page.getByLabel("Email").fill(READER);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();
 
   await expect(page).toHaveURL("/");

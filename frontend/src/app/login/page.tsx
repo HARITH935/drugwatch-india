@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { safeNext } from "@/lib/access";
 import { loginAction } from "@/lib/auth-actions";
 
@@ -43,10 +44,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <label htmlFor="password" className="text-sm font-medium">
             Password
           </label>
-          <Input
+          <PasswordInput
             id="password"
             name="password"
-            type="password"
             required
             maxLength={200}
             autoComplete="current-password"

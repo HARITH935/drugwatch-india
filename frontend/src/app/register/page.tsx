@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { registerAction } from "@/lib/auth-actions";
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -40,10 +41,9 @@ export default async function RegisterPage({ searchParams }: PageProps<"/registe
           <label htmlFor="password" className="text-sm font-medium">
             Password
           </label>
-          <Input
+          <PasswordInput
             id="password"
             name="password"
-            type="password"
             required
             minLength={12}
             maxLength={200}
