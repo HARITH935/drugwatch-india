@@ -37,6 +37,7 @@ class GoogleAuthHttpTest {
     static void useTheFakeGoogle(DynamicPropertyRegistry registry) {
         registry.add("drugwatch.google.client-id", () -> FakeGoogle.CLIENT_ID);
         registry.add("drugwatch.google.client-secret", () -> FakeGoogle.CLIENT_SECRET);
+        registry.add("drugwatch.google.redirect-uri", () -> "http://localhost:3100/api/auth/google/callback");
         registry.add("drugwatch.google.token-uri", google::tokenUri);
         registry.add("drugwatch.google.jwk-set-uri", google::jwkSetUri);
     }

@@ -4660,8 +4660,19 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
           **Live:** all headers on `/`, `/login`, `/dashboards` and the Google redirect; the
           embedded dashboard woke Superset (503, retry, 200) and rendered 12 charts with no CSP
           refusal; `production.spec.ts` 24/24 (desktop + mobile, incl. a real login).
-    - [ ] T3. Google sign-in refuses to start without a real https return address (the API
-          falls back to a localhost one)
+    - [x] **T3. Google's return address checked at startup** (2026-12-09): `GoogleProperties`
+          now checks `GOOGLE_REDIRECT_URI` when Google is on (id AND secret): it must be the
+          website's address + `/api/auth/google/callback`, https (http only for localhost), no
+          trailing slash, space or query - else the API refuses to start with a message naming
+          the variable. The localhost fallback in `application.yaml` is gone (it was what turned
+          a missing setting into "Google sign-in did not work" for every visitor). An id without
+          a secret is still a normal "off" (503): the shared local `.env` is exactly that.
+          Fail fast, like `WEBSITE_PROXY_KEY` already does: a failed Render deploy never goes
+          live, so the previous version keeps serving while the setting is fixed.
+          Tests: backend 281 (15 new, incl. a real Spring context that refuses to start). Proven
+          with the real jar: unset -> exit 1, "Got: nothing"; trailing slash -> exit 1, names the
+          value; correct -> starts, Google on (401 to a fake code); local `.env` -> starts, off
+          (503).
     - [ ] T4. One shared Airflow pool for the monthly and backfill DAGs (both write silver,
           Postgres and gold; each only limits itself)
     - [ ] T5. dbt threads 4 -> 2 (Docker has 2.85 GiB; 4 threads crashed local Postgres while
