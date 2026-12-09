@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import { isPublicPath, safeNext } from "@/lib/access";
+import { isPublicPath, needsAccount, safeNext } from "@/lib/access";
 import { type AuthTokens, BackendError, refreshSession } from "@/lib/backend";
 import { isExpired, isVerified } from "@/lib/jwt";
 import { ACCESS_COOKIE, REFRESH_COOKIE, clearSession, writeSession } from "@/lib/session-cookies";
@@ -37,6 +37,9 @@ import { ACCESS_COOKIE, REFRESH_COOKIE, clearSession, writeSession } from "@/lib
  * None of this weakens the gate: the watchlist page checks again with session.ts's
  * requireReader(), and each action with getAccessToken().
  */
+/** No page lives here, so Next.js answers it with not-found.tsx and a 404 status. */
+export const NOT_FOUND_PATH = "/__not-found";
+
 export function proxy(request: NextRequest) {
   return gate(request, refreshSession);
 }
@@ -79,6 +82,18 @@ export async function gate(
   let response: NextResponse;
   if (isPublicPath(pathname) || confirmed) {
     response = NextResponse.next({ request: { headers: request.headers } });
+  } else if (!needsAccount(pathname)) {
+    // An address nobody opened on purpose (access.ts): "not found", without running whatever is
+    // there. Sending a stranger to log in here (before audit fix T6) suggested an account would
+    // help with a typo. A rewrite, not a redirect: the address bar keeps what they typed.
+    if (pathname.startsWith("/api/")) {
+      response = NextResponse.json({ error: "Not found." }, { status: 404 });
+    } else {
+      const notFound = request.nextUrl.clone();
+      notFound.pathname = NOT_FOUND_PATH;
+      notFound.search = "";
+      response = NextResponse.rewrite(notFound);
+    }
   } else if (pathname.startsWith("/api/")) {
     // Called by the page's own JavaScript, which needs a status, not an HTML login page.
     response = NextResponse.json(

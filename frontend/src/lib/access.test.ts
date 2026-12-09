@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isPublicPath, safeNext } from "./access";
+import { isPublicPath, needsAccount, safeNext } from "./access";
 
 describe("isPublicPath", () => {
   it("opens only the exact pages listed, never what sits under them", () => {
@@ -69,5 +69,37 @@ describe("safeNext", () => {
   it("falls back to the home page for anything that is not text", () => {
     expect(safeNext(null)).toBe("/");
     expect(safeNext(undefined)).toBe("/");
+  });
+});
+
+describe("every page and route the app has", () => {
+  // Audit fix T6: an address on neither list is shown to strangers as "not found". That keeps a
+  // forgotten page closed - but closed to everyone who isn't logged in, which is a bug for a
+  // page meant to be public. So the build fails until each page is put on one list on purpose.
+  it("is either open to anyone or needs an account - none is forgotten", async () => {
+    const { readdirSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const appDir = join(process.cwd(), "src", "app"); // vitest runs from frontend/
+    const files = readdirSync(appDir, { recursive: true, encoding: "utf8" }).filter((file) =>
+      /(^|\/)(page\.tsx|route\.ts)$/.test(file),
+    );
+    expect(files.length).toBeGreaterThan(10); // the scan really found the app
+
+    for (const file of files) {
+      const path =
+        "/" +
+        file
+          .replace(/(^|\/)(page\.tsx|route\.ts)$/, "")
+          .replace(/\[[^\]]+\]/g, "some-id") // /drugs/[id] -> /drugs/some-id
+          .replace(/\([^)]+\)\/?/g, ""); // route groups like (marketing) are not in the address
+      expect(isPublicPath(path) || needsAccount(path), `${file} is on neither list`).toBe(true);
+    }
+  });
+
+  it("needs an account only for the watchlist", () => {
+    expect(needsAccount("/watchlist")).toBe(true);
+    expect(needsAccount("/watchlist/")).toBe(true);
+    expect(needsAccount("/watchlist/other")).toBe(false); // exact paths, like PUBLIC_PATHS
+    expect(needsAccount("/")).toBe(false);
   });
 });

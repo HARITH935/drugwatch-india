@@ -4635,7 +4635,7 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
           old one deleted. Also: the website now waits 20 s (not 5 s) for this one call - the
           API's own two calls to Google may take 5 s each, and the one-time code is spent even
           if the website gives up. Tests: frontend unit 109 (2 new: the two waits), e2e Google 12.
-- [ ] **T. Audit fixes** (2026-12-09: a module-by-module audit found no broken integration -
+- [x] **T. Audit fixes** (2026-12-09: a module-by-module audit found no broken integration -
       every build, test suite and live check passed - but these gaps, fixed one step at a time,
       worst first)
     - [x] **T1. Stuck backfill run closed** (2026-12-09): `manual__2026-11-19T05:38:48` (2018-01
@@ -4704,8 +4704,27 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
           Stress test with MLflow (1.6 GiB), the risk API and Superset all up: `dbt build`
           115/115, 0 errors, 80 s (past 4-thread `dbt_build` runs: 51-162 s); Postgres peaked at
           182 MiB and stayed up.
-    - [ ] T6. Small: the live risk test skips when the service is down; unknown pages say "not
-          found" instead of sending strangers to /login; GitHub Actions pinned to commit SHAs
+    - [x] **T6. Three small fixes** (2026-12-09)
+        - **Unknown pages say "not found".** A stranger on a typo or an old link was sent to
+          /login. `access.ts` now also lists the pages that need an account (`ACCOUNT_PATHS`:
+          the watchlist); an address on neither list is answered "not found" by `proxy.ts` -
+          a rewrite to a path with no page, so the page there never runs and the address bar
+          keeps what was typed; `/api/...` gets a 404 JSON. Still default-closed: a page added
+          later and listed nowhere is hidden, never opened - and a new unit test scans every
+          `page.tsx`/`route.ts` in `src/app` and fails until each is on one list (proved by a
+          throwaway unlisted page: the test named it and failed). Tests: unit 118, e2e 184 (6
+          new: two made-up pages give 404 + "Not found" with the URL kept; a made-up API 404).
+        - **The live risk test skips when the service is down** (`RiskProxyLiveTest`): it
+          checked only `API_DB_PASSWORD`, so a stopped container meant 6 FAILURES that looked
+          like a broken proxy. It now asks :8000 first (any HTTP answer, even 401) and skips
+          the class with the reason. Stopped: 6 skipped; running: 6 pass; backend 281.
+        - **GitHub Actions pinned to commits.** 10 uses still followed movable tags
+          (`checkout@v7` x7, `upload-artifact@v4`, `docker/login-action@v3`,
+          `docker/build-push-action@v6`) in the workflow that holds the deploy hooks; each is
+          now `@<40-char commit> # vX.Y.Z` (v7.0.1, v4.6.2, v3.7.0, v6.19.2 - the releases the
+          tags pointed at today, so nothing changes in behaviour). `repo-checks.sh` check 5
+          fails CI on any unpinned `uses:` (proved by putting one `@v4` back: it named the line
+          and failed).
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.

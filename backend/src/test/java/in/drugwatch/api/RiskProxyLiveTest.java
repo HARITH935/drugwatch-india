@@ -1,8 +1,16 @@
 package in.drugwatch.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import in.drugwatch.api.risk.domain.RiskService;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse.BodyHandlers;
+import java.time.Duration;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,18 +27,44 @@ import org.springframework.test.context.jdbc.Sql;
  * adds a feature and this list is not updated, the call fails here rather than silently falling
  * back to "score unavailable" in production - which looks identical to the service being down.
  *
- * <p>Needs the service running, so it skips without {@code API_DB_PASSWORD}, the same marker the
- * other live tests use.
+ * <p>Needs the database ({@code API_DB_PASSWORD}, the marker the other live tests use) AND the
+ * service on :8000. Before audit fix T6 only the first was checked, so with the container stopped
+ * all six tests FAILED - which looked like a broken proxy. Now they are skipped, with the reason.
  */
 @SpringBootTest
 @Import(TestDatabase.class)
 @Sql("classpath:db/gold-fixture.sql")
-@TestPropertySource(properties = "drugwatch.risk.base-url=http://localhost:8000")
+@TestPropertySource(properties = "drugwatch.risk.base-url=" + RiskProxyLiveTest.RISK_URL)
 @EnabledIfEnvironmentVariable(
         named = "API_DB_PASSWORD",
         matches = ".+",
-        disabledReason = "needs the risk-api container running on :8000")
+        disabledReason = "needs the local database (API_DB_PASSWORD)")
 class RiskProxyLiveTest {
+
+    static final String RISK_URL = "http://localhost:8000";
+
+    /** Runs before Spring starts: no service, no point loading the application at all. */
+    @BeforeAll
+    static void theRiskServiceIsRunning() {
+        assumeTrue(answers(RISK_URL + "/health"), "the risk-api container is not running on :8000");
+    }
+
+    /** Any HTTP answer counts - /health wants a token, so 401 still means something is there. */
+    private static boolean answers(String url) {
+        try (var client =
+                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build()) {
+            var request = HttpRequest.newBuilder(URI.create(url))
+                    .timeout(Duration.ofSeconds(5))
+                    .build();
+            client.send(request, BodyHandlers.discarding());
+            return true;
+        } catch (IOException nothingThere) {
+            return false;
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
 
     @Autowired
     RiskService risk;

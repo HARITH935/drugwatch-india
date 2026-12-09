@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { type AuthTokens, BackendError } from "@/lib/backend";
 
-import { config, gate } from "./proxy";
+import { NOT_FOUND_PATH, config, gate } from "./proxy";
 
 /**
  * The gate in front of every page (ADR 0022; the data opened to anyone by ADR 0024).
@@ -94,16 +94,21 @@ describe("a stranger", () => {
     expect(location.searchParams.get("next")).toBe("/watchlist?error=duplicate");
   });
 
-  it("is stopped on a page nobody has opened on purpose - the gate stays default-closed", async () => {
-    for (const path of ["/drugs/d1/notes", "/some-page-added-later"]) {
+  it("is told 'not found' on a page nobody opened on purpose - the gate stays default-closed", async () => {
+    // Audit fix T6: still stopped (the page never runs), but not sent to log in for a typo.
+    for (const path of ["/drugs/d1/notes", "/some-page-added-later", "/watchlistx"]) {
       const response = await gate(request(path), backend().renew);
-      expect(response.status, path).toBe(307);
+      expect(passedThrough(response), path).toBe(false);
+      expect(response.headers.get("location"), path).toBeNull(); // no trip to /login
+      expect(new URL(response.headers.get("x-middleware-rewrite")!).pathname, path).toBe(
+        NOT_FOUND_PATH,
+      );
     }
   });
 
-  it("gets a status, not a login page, from an unopened route the page's JavaScript calls", async () => {
+  it("gets a 404 status, not a page, from an unopened route the page's JavaScript calls", async () => {
     const response = await gate(request("/api/something-added-later"), backend().renew);
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(404);
   });
 });
 

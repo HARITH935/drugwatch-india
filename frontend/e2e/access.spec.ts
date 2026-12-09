@@ -50,6 +50,22 @@ test("a stranger gets the risk score from the page's retry address", async ({ re
   expect(response.status()).toBe(200);
 });
 
+// Audit fix T6: a typo or an old link is "not found", not a trip to the login page.
+for (const path of ["/this-page-does-not-exist", "/drugs/d1/notes"]) {
+  test(`a stranger on ${path} is told it does not exist`, async ({ page }) => {
+    const response = await page.goto(path);
+
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${path}$`)); // what they typed, not /login
+  });
+}
+
+test("a made-up address the page's JavaScript might call answers 404", async ({ request }) => {
+  const response = await request.get("/api/does-not-exist");
+  expect(response.status()).toBe(404);
+});
+
 test("the watchlist sends a stranger to log in, and back to it afterwards", async ({ page }) => {
   await page.goto("/watchlist");
   await expect(page).toHaveURL(/\/login\?next=%2Fwatchlist/);

@@ -68,4 +68,18 @@ sys.exit(1 if stored else 0)
   done
 fi
 
+
+echo "== 5. every GitHub Action is pinned to a commit, not a movable tag (audit fix T6) =="
+# A tag like @v7 can be moved by the action's owner - or by whoever takes over their account - to
+# different code, which would then run in our workflows next to the deploy hooks and registry
+# token. A full 40-character commit id can never point anywhere else. Keep "# vX.Y.Z" after it.
+unpinned=$(grep -nE '^\s*-?\s*uses:\s' .github/workflows/*.yml | grep -vE 'uses:\s*\./' | grep -vE '@[0-9a-f]{40}(\s|$)' || true)
+if [ -n "$unpinned" ]; then
+  echo "FAIL     not pinned to a commit:"
+  echo "$unpinned"
+  fail=1
+else
+  echo "ok       $(grep -cE '^\s*-?\s*uses:\s' .github/workflows/*.yml | awk -F: '{n+=$2} END {print n}') action uses, all pinned"
+fi
+
 exit "$fail"

@@ -61,7 +61,7 @@ jobs:
       # 90 days: GitHub's own artifact storage, counted separately from the repo. Good enough for
       # "the pipeline runs monthly" without needing a second off-platform storage account just
       # for this - raw/ already has one (Hugging Face) for a different reason (its size).
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: drugwatch-db-backup
           path: drugwatch.dump.enc

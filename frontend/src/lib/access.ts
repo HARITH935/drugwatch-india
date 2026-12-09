@@ -3,8 +3,8 @@
 // Used by proxy.ts (the gate in front of every page) and by the login form.
 
 /**
- * Pages anyone may open. Everything else - today only the watchlist - needs an account with a
- * confirmed email.
+ * Pages anyone may open. ACCOUNT_PATHS below need an account with a confirmed email. Anything on
+ * neither list is shown to strangers as "not found" (proxy.ts).
  *
  * Exact paths, never prefixes: a public prefix would quietly open every page added under it
  * later. Default-closed is the same rule the backend's SecurityConfig follows.
@@ -38,9 +38,28 @@ const PUBLIC_PATTERNS = [
   /^\/api\/dashboards\/[^/]+\/guest-token$/, // the embedded dashboards' tokens
 ];
 
+/**
+ * Pages that need an account with a confirmed email - today only the watchlist (ADR 0024).
+ *
+ * An address on neither list is one nobody opened on purpose: a typo, an old link, or a page
+ * added later and listed nowhere. Strangers get "not found" there without the page ever running
+ * (audit fix T6), so the gate stays default-closed: forgetting to list a new page hides it, it
+ * never opens it. access.test.ts fails the build if any page in src/app is on neither list.
+ */
+const ACCOUNT_PATHS = new Set(["/watchlist"]);
+
+/** "/login/" and "/login" are the same page. */
+function withoutTrailingSlash(pathname: string): string {
+  return pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+}
+
 export function isPublicPath(pathname: string): boolean {
-  const trimmed = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  const trimmed = withoutTrailingSlash(pathname);
   return PUBLIC_PATHS.has(trimmed) || PUBLIC_PATTERNS.some((pattern) => pattern.test(trimmed));
+}
+
+export function needsAccount(pathname: string): boolean {
+  return ACCOUNT_PATHS.has(withoutTrailingSlash(pathname));
 }
 
 const SAME_SITE = "http://drugwatch.invalid";
