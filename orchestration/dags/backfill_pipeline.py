@@ -39,6 +39,7 @@ from airflow import DAG
 from airflow.models.param import Param
 from airflow.providers.standard.operators.python import PythonOperator
 
+from drugwatch_orchestration.exclusive import refuse_while_monthly_runs
 from drugwatch_orchestration.notifications import failure_email
 from drugwatch_orchestration.pipeline import check_month_range, month_arguments, processing_chain
 from drugwatch_orchestration.run_log import record_task
@@ -57,7 +58,7 @@ with DAG(
     start_date=datetime(2026, 11, 1),
     schedule=None,  # triggered by a person, with parameters; never on a timer
     catchup=False,
-    max_active_runs=1,  # shares silver, Postgres and gold with the monthly DAG
+    max_active_runs=1,  # one backfill at a time; the monthly run: check_monthly_pipeline_idle
     tags=["drugwatch", "pipeline", "backfill"],
     # Every task in this DAG emails on FINAL failure (retries exhausted), and says nothing when
     # the backoff recovers on its own. Set here rather than in the task factory so a DAG cannot
@@ -132,4 +133,11 @@ with DAG(
     )
 
     processing_starts, _ = processing_chain()
-    check_range >> [download_nsq, download_spurious] >> processing_starts
+    # Audit fix T4: refuse at once - no retries, no waiting - while the monthly run is in
+    # progress (drugwatch_orchestration.exclusive says why only the monthly side waits).
+    monthly_is_idle = PythonOperator(
+        task_id="check_monthly_pipeline_idle",
+        python_callable=refuse_while_monthly_runs,
+        retries=0,
+    )
+    check_range >> monthly_is_idle >> [download_nsq, download_spurious] >> processing_starts

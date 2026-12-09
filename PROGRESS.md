@@ -4673,8 +4673,25 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
           with the real jar: unset -> exit 1, "Got: nothing"; trailing slash -> exit 1, names the
           value; correct -> starts, Google on (401 to a fake code); local `.env` -> starts, off
           (503).
-    - [ ] T4. One shared Airflow pool for the monthly and backfill DAGs (both write silver,
-          Postgres and gold; each only limits itself)
+    - [x] **T4. The monthly and backfill pipelines never run together** (2026-12-09). Not the
+          pool the audit suggested: a pool stops two TASKS running at once but lets the two
+          RUNS take turns - the monthly run could validate silver, the backfill rebuild it, and
+          the monthly run then load and publish silver nothing had checked. Instead each run
+          looks for the other at its start, through the Task SDK's `ti.get_dr_count` (Airflow 3
+          does not want tasks reading its database): the monthly run's first task
+          `wait_for_backfill_to_finish` WAITS (sensor, reschedule mode, every 10 min, 12 h max -
+          then fails and emails: a backfill that long is stuck); the backfill's
+          `check_monthly_pipeline_idle` REFUSES at once (no retries) - a person started it and
+          can start it again. Only one side waits, so no deadlock. `exclusive.py`.
+          Tests: orchestration 54 (7 new: both answers of both checks, each check comes before
+          every other task, the backfill has no sensor). Live in this Mac's Airflow: reloaded,
+          no import errors, the 2026-12-10 03:00 UTC run still booked; both checks succeed with
+          nothing else running; with a queued backfill (DAG paused, run deleted straight after)
+          the monthly check printed "1 backfill run(s) in progress: waiting" and rescheduled.
+          Not tested live: the backfill refusing during a monthly run - that needs a real
+          monthly run, which publishes; the unit test covers it. (`tasks test` ends with a
+          `MissingGreenlet` error while closing its DB connection - an unchanged task does the
+          same, so it is Airflow's own teardown, not this change.)
     - [ ] T5. dbt threads 4 -> 2 (Docker has 2.85 GiB; 4 threads crashed local Postgres while
           MLflow and the risk API were up; 2 threads: 83/83 pass)
     - [ ] T6. Small: the live risk test skips when the service is down; unknown pages say "not
@@ -5059,3 +5076,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-09 | Rate limit per website visitor: the website sends the visitor's address with a shared secret; the API trusts it only with that secret (not X-Forwarded-For, which anyone can forge) | ADR 0024 amendment 2, `RateLimitFilter.java`, `visitor.ts` |
 | 2026-12-09 | "Continue with Google" approved (new outside service): OIDC code flow + PKCE through our own servers, our own button (no Google script on the site), same-email accounts joined only when Google confirmed the email; an unconfirmed account's password is removed on joining | ADR 0025, `GoogleSignIn.java`, `V3__google_sign_in.sql` |
 | 2026-12-09 | "Continue with Google" live: Google Cloud client created by Harith (secret rotated after being pasted in a chat; it lives only on Render); real sign-in verified. The website waits 20 s for this call, longer than the API's own two 5 s calls to Google | ADR 0025, `backend.ts` |
+| 2026-12-09 | Monthly and backfill pipelines made mutually exclusive by run, not by pool: monthly waits (sensor), backfill refuses (fail fast); one-sided so it cannot deadlock | audit fix T4, `exclusive.py` |

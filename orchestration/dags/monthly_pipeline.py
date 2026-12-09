@@ -44,8 +44,10 @@ from datetime import datetime, timedelta
 
 from airflow import DAG
 from airflow.providers.standard.operators.bash import BashOperator
+from airflow.providers.standard.sensors.python import PythonSensor
 
 from drugwatch_orchestration.config import REPO_ROOT
+from drugwatch_orchestration.exclusive import backfill_has_finished
 from drugwatch_orchestration.notifications import failure_email
 from drugwatch_orchestration.pipeline import processing_chain
 from drugwatch_orchestration.run_log import record_task
@@ -75,6 +77,19 @@ with DAG(
     },
     doc_md=__doc__,
 ) as dag:
+    # --- 0. never alongside a backfill (drugwatch_orchestration.exclusive, audit fix T4) ------
+    # Waits while a backfill is queued or running: both write the same silver, staging and
+    # gold. "reschedule" gives its worker slot back between checks instead of sleeping in it.
+    # After 12 h it fails and emails: a backfill that long is stuck, and someone should look.
+    wait_for_backfill = PythonSensor(
+        task_id="wait_for_backfill_to_finish",
+        python_callable=backfill_has_finished,
+        mode="reschedule",
+        poke_interval=timedelta(minutes=10),
+        timeout=timedelta(hours=12),  # in total, across every check
+        execution_timeout=timedelta(minutes=5),  # each single check
+        retries=1,  # a hiccup in one check is retried; running out of time is not
+    )
     # --- 1. download -------------------------------------------------------------------------
     # Two tabs, two tasks: they are independent requests and a failure in one should not hide
     # the other. Both ask for this month and last month, with --refresh, for late-reported rows.
@@ -148,7 +163,9 @@ with DAG(
     )
 
     # --- the shape of the run ----------------------------------------------------------------
-    [download_nsq, download_spurious, download_pdfs, download_jan_aushadhi] >> processing_starts
+    downloads = [download_nsq, download_spurious, download_pdfs, download_jan_aushadhi]
+    wait_for_backfill >> downloads  # nothing is fetched or written before the check passes
+    downloads >> processing_starts
     processing_starts >> backup_raw
     # dbt_build is inside the shared chain (pipeline.py), so it is looked up by id rather than
     # returned: the backfill DAG uses the same chain and deliberately does NOT publish - a

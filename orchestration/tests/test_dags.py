@@ -52,7 +52,8 @@ def test_every_dag_is_owned_and_documented(dagbag):
 # Tasks that validate parameters rather than do work. A bad month range is wrong on the first
 # millisecond and still wrong on the last, so retrying it only delays the error by 15 minutes -
 # which is exactly what happened before `check_month_range` was given a task of its own.
-VALIDATION_ONLY_TASKS = {"check_month_range"}
+# Checks that are wrong on the first try and on every try after: they fail fast, no retries.
+VALIDATION_ONLY_TASKS = {"check_month_range", "check_monthly_pipeline_idle"}
 
 
 def test_work_tasks_retry_and_validation_tasks_do_not(dagbag):
@@ -84,3 +85,35 @@ def test_no_bash_command_is_mistaken_for_a_template_file(dagbag):
             command = getattr(task, "bash_command", None)
             if isinstance(command, str):
                 assert not command.endswith((".sh", ".bash")), f"{dag_id}.{task.task_id}"
+
+
+# --- audit fix T4: the two pipelines never run together (drugwatch_orchestration.exclusive) ---
+
+
+def test_the_monthly_run_checks_for_a_backfill_before_anything_else(dagbag):
+    dag = dagbag.dags["monthly_pipeline"]
+    wait = dag.get_task("wait_for_backfill_to_finish")
+
+    assert [t.task_id for t in dag.roots] == ["wait_for_backfill_to_finish"]
+    for task in dag.tasks:
+        if task is not wait:
+            assert wait in task.get_flat_relatives(upstream=True), f"{task.task_id} skips the wait"
+    assert wait.mode == "reschedule"  # gives its worker slot back between checks
+    assert 0 < wait.timeout <= 12 * 3600  # seconds: a stuck backfill becomes an email
+
+
+def test_the_backfill_refuses_before_it_touches_any_data(dagbag):
+    dag = dagbag.dags["backfill_pipeline"]
+    idle = dag.get_task("check_monthly_pipeline_idle")
+    checks = {"check_month_range", "check_monthly_pipeline_idle"}
+
+    for task in dag.tasks:
+        if task.task_id not in checks:
+            assert idle in task.get_flat_relatives(upstream=True), f"{task.task_id} skips it"
+
+
+def test_only_the_monthly_side_ever_waits_so_they_cannot_deadlock(dagbag):
+    from airflow.sdk.bases.sensor import BaseSensorOperator
+
+    backfill = dagbag.dags["backfill_pipeline"]
+    assert not [t.task_id for t in backfill.tasks if isinstance(t, BaseSensorOperator)]
