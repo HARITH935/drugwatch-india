@@ -4643,8 +4643,23 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
           Unpausing the DAG would have resumed it. Marked failed through Airflow's REST API (what
           the UI's button calls, so Airflow closed the 9 tasks itself: all "skipped"), with a
           note on the run. Verified: 0 runs running or queued in any DAG; backfill still paused.
-    - [ ] T2. Security headers on the website (none but Vercel's HSTS: the login page can be
-          framed)
+    - [x] **T2. Security headers on the website** (2026-12-09): `src/lib/security-headers.ts`,
+          sent by `next.config.ts` on every page and route. CSP `frame-ancestors 'none'` (+
+          `X-Frame-Options: DENY` for old browsers) - no other site can frame us (clickjacking);
+          `frame-src` = the Superset origin only, read from the same `NEXT_PUBLIC_SUPERSET_URL`
+          the dashboards page is built with (one shared default, so the two can't disagree);
+          `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`; `nosniff`;
+          `Referrer-Policy: strict-origin-when-cross-origin` (not `no-referrer`: Superset's embed
+          checks the Referer); `Permissions-Policy` camera/microphone/location off. No
+          `script-src`, on purpose: Next.js's inline scripts would need a per-request nonce,
+          forcing every page to render per request. HSTS stays Vercel's.
+          Tests: unit 116 (7 new); e2e 10 new (headers on a page, a gated page and a redirect;
+          a frame of /login stays empty) - and a throwaway control proved that test can fail:
+          with the two framing headers stripped, the same frame shows the login form. Full e2e
+          178 passed (a first run had 5 unrelated ~1.4 min timeouts, gone on the rerun).
+          **Live:** all headers on `/`, `/login`, `/dashboards` and the Google redirect; the
+          embedded dashboard woke Superset (503, retry, 200) and rendered 12 charts with no CSP
+          refusal; `production.spec.ts` 24/24 (desktop + mobile, incl. a real login).
     - [ ] T3. Google sign-in refuses to start without a real https return address (the API
           falls back to a localhost one)
     - [ ] T4. One shared Airflow pool for the monthly and backfill DAGs (both write silver,
