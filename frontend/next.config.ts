@@ -10,7 +10,8 @@ import type { NextConfig } from "next";
 // A key already set in the real environment (CI, Phase 12's VM) wins over the file.
 // (SITE_USERNAME/SITE_PASSWORD, ADR 0021's shared password, are gone: ADR 0022's login replaced
 // them, so src/proxy.ts no longer reads either.)
-const FRONTEND_KEYS = ["BACKEND_URL", "NEXT_PUBLIC_SUPERSET_URL"] as const;
+// WEBSITE_PROXY_KEY: the secret that lets the API count each visitor, not this server (visitor.ts).
+const FRONTEND_KEYS = ["BACKEND_URL", "NEXT_PUBLIC_SUPERSET_URL", "WEBSITE_PROXY_KEY"] as const;
 const rootEnv = path.resolve(process.cwd(), "..", ".env");
 if (existsSync(rootEnv)) {
   const parsed = parseEnv(readFileSync(rootEnv, "utf8"));
@@ -32,8 +33,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false, // don't advertise the framework and version in every response
   // One search page since 2026-12-07 (/search). The old addresses still work: Next.js passes the
   // ?q=... query through to the destination. Not `permanent`: a 308 is cached by browsers for
-  // good, a 307 isn't, so these paths stay free to reuse. Redirects run before src/proxy.ts, so
-  // a stranger is redirected first and then stopped by the login wall at /search.
+  // good, a 307 isn't, so these paths stay free to reuse. Redirects run before src/proxy.ts.
   async redirects() {
     return [
       { source: "/drugs/search", destination: "/search", permanent: false },

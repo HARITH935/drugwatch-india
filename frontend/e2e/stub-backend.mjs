@@ -319,6 +319,19 @@ function batchSearch(query) {
 
 const port = Number(process.env.STUB_PORT ?? 18080);
 
+// Data requests per visitor address, counted only when the website's key came with them - what
+// RateLimitFilter.callerOf() would count them against. Read back by access.spec.ts through
+// /__stub/visitor-calls, a path the real API does not have.
+const visitorCalls = new Map();
+
+function countVisitor(request) {
+  const ip = request.headers["x-drugwatch-visitor-ip"];
+  const key = request.headers["x-drugwatch-website-key"];
+  if (ip && key && key === process.env.STUB_WEBSITE_KEY) {
+    visitorCalls.set(ip, (visitorCalls.get(ip) ?? 0) + 1);
+  }
+}
+
 function readJsonBody(request) {
   return new Promise((resolve) => {
     let raw = "";
@@ -339,6 +352,12 @@ createServer(async (request, response) => {
     response.writeHead(200).end("ok"); // Playwright waits on this before starting the tests
     return;
   }
+  if (url.pathname === "/__stub/visitor-calls") {
+    const calls = visitorCalls.get(url.searchParams.get("ip")) ?? 0;
+    response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ calls }));
+    return;
+  }
+  if (DATA_PATHS.test(url.pathname)) countVisitor(request);
 
   const body = request.method === "POST" ? await readJsonBody(request) : undefined;
   let result = DATA_PATHS.test(url.pathname) ? refusedIfTokenInvalid(request) : null;

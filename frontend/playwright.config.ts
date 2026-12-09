@@ -4,6 +4,8 @@ import { defineConfig, devices } from "@playwright/test";
 // project's server on Next.js's default 3000, which is how this project came to avoid 3000.
 const STUB_PORT = 18080;
 const APP_PORT = 3101;
+// The website's key for the API's per-visitor rate limit (visitor.ts); the stub checks it.
+const WEBSITE_KEY = "e2e-website-key-0123456789abcdef0123456789";
 
 // Phase 12 step 5: the same suite can be pointed at the deployed site instead of a local build.
 //   E2E_BASE_URL=https://... npx playwright test   (see production.spec.ts for the other settings)
@@ -35,14 +37,14 @@ export default defineConfig({
         {
           command: "node e2e/stub-backend.mjs",
           url: `http://127.0.0.1:${STUB_PORT}/health`,
-          env: { STUB_PORT: String(STUB_PORT) },
+          env: { STUB_PORT: String(STUB_PORT), STUB_WEBSITE_KEY: WEBSITE_KEY },
         },
         {
           // The production server, not `next dev`: what Partial Prerendering does at build time
           // is exactly what these tests need to cover. Run `npm run build` first.
           command: `npx next start --port ${APP_PORT}`,
           url: `http://127.0.0.1:${APP_PORT}`,
-          env: { BACKEND_URL: `http://127.0.0.1:${STUB_PORT}` },
+          env: { BACKEND_URL: `http://127.0.0.1:${STUB_PORT}`, WEBSITE_PROXY_KEY: WEBSITE_KEY },
         },
       ],
 });

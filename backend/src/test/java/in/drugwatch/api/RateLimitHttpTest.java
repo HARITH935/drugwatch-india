@@ -25,8 +25,14 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 @Sql("classpath:db/gold-fixture.sql")
 // The limit is the subject here, so it is set low for this class only. Every other HTTP test
 // shares the same Redis, and a low global limit would spend their budget too.
-@org.springframework.test.context.TestPropertySource(properties = "drugwatch.rate-limit.per-minute=5")
+@org.springframework.test.context.TestPropertySource(
+        properties = {
+            "drugwatch.rate-limit.per-minute=5",
+            "drugwatch.rate-limit.website-key=" + RateLimitHttpTest.WEBSITE_KEY
+        })
 class RateLimitHttpTest {
+
+    static final String WEBSITE_KEY = "test-website-key-0123456789abcdef0123456789";
 
     @Autowired
     RestTestClient client;
@@ -113,6 +119,45 @@ class RateLimitHttpTest {
     }
 
     @Test
+    void website_visitors_each_get_their_own_budget() {
+        // Every website page is fetched by the same Next.js server; without this, one busy
+        // visitor would spend everyone's budget.
+        for (int i = 0; i < 5; i++) {
+            asTheWebsiteFor("203.0.113.1").expectStatus().isOk();
+        }
+        asTheWebsiteFor("203.0.113.1").expectStatus().isEqualTo(429);
+        asTheWebsiteFor("203.0.113.2").expectStatus().isOk(); // a different visitor is unaffected
+    }
+
+    @Test
+    void a_visitor_header_without_the_key_is_ignored() {
+        // Anyone can send the header. Without the key, a fresh "address" per call would be a way
+        // out of the limit - so it counts against the real connection, and the 6th call is over.
+        for (int i = 0; i < 5; i++) {
+            visitorCall("198.51.100." + i, null).expectStatus().isOk();
+        }
+        visitorCall("198.51.100.99", null).expectStatus().isEqualTo(429);
+    }
+
+    @Test
+    void a_wrong_key_counts_like_no_key() {
+        for (int i = 0; i < 5; i++) {
+            visitorCall("198.51.100." + i, WEBSITE_KEY + "x").expectStatus().isOk();
+        }
+        visitorCall("198.51.100.99", "not-the-key").expectStatus().isEqualTo(429);
+    }
+
+    @Test
+    void with_the_key_only_an_address_is_accepted_as_a_visitor() {
+        // The visitor value becomes part of a Redis key: anything but an IP literal falls back to
+        // the connection's own address, so these five share one budget.
+        for (String odd : new String[] {"x", "a b", "ratelimit:*", "1".repeat(50), "abc"}) {
+            visitorCall(odd, WEBSITE_KEY).expectStatus().isOk();
+        }
+        visitorCall("not-an-ip", WEBSITE_KEY).expectStatus().isEqualTo(429);
+    }
+
+    @Test
     void logging_in_is_not_rate_limited_by_ip() {
         // A shared office or college IP would otherwise lock everybody out of their account after
         // a handful of attempts. Brute-force protection belongs per-account, not per-address.
@@ -134,6 +179,18 @@ class RateLimitHttpTest {
         for (int i = 0; i < 8; i++) {
             client.get().uri("/actuator/health").exchange().expectStatus().isOk();
         }
+    }
+
+    private RestTestClient.ResponseSpec asTheWebsiteFor(String visitor) {
+        return visitorCall(visitor, WEBSITE_KEY);
+    }
+
+    private RestTestClient.ResponseSpec visitorCall(String visitor, String key) {
+        var request = client.get().uri("/api/v1/alerts/latest").header("X-DrugWatch-Visitor-IP", visitor);
+        if (key != null) {
+            request = request.header("X-DrugWatch-Website-Key", key);
+        }
+        return request.exchange();
     }
 
     private String remainingAfterOneCall() {

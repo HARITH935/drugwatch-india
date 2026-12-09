@@ -2,6 +2,8 @@
 // one backend is this server, never Spring directly). BACKEND_URL has no NEXT_PUBLIC_ prefix, so
 // Next.js never puts it in browser JavaScript; this module is imported by server components only.
 
+import { visitorHeaders } from "@/lib/visitor";
+
 const DEFAULT_BACKEND_URL = "http://localhost:8080";
 const TIMEOUT_MS = 5_000; // a hung backend must not hang the page: it shows a calm fallback instead
 
@@ -54,6 +56,12 @@ export async function backendGet<T>(path: string, extraHeaders: HeadersInit = {}
   return (await response.json()) as T;
 }
 
+/** GET for the open data: counted against the visitor, not this server, by the API's rate limit
+ * (visitor.ts). Sends no token - see authHeaders below. */
+async function publicGet<T>(path: string): Promise<T> {
+  return backendGet<T>(path, await visitorHeaders());
+}
+
 /** `Authorization: Bearer <token>` - only the watchlist needs one. The CDSCO and Jan Aushadhi data
  * is open to anyone (ADR 0024), so those calls send no token at all: Spring rejects an expired token
  * even on an open endpoint, and a reader whose token ran out mid-page should still see the data. */
@@ -81,7 +89,7 @@ export type LatestAlerts = {
 };
 
 export function getLatestAlerts(): Promise<LatestAlerts> {
-  return backendGet<LatestAlerts>("/api/v1/alerts/latest");
+  return publicGet<LatestAlerts>("/api/v1/alerts/latest");
 }
 
 /** Finding.java. `manufacturerName` is null exactly when `spurious` is true (enforced server-side) -
@@ -115,7 +123,7 @@ export type BatchSearchResult = {
 
 export function searchBatch(drug: string, batch: string): Promise<BatchSearchResult> {
   const query = new URLSearchParams({ drug, batch });
-  return backendGet<BatchSearchResult>(`/api/v1/batches/search?${query}`);
+  return publicGet<BatchSearchResult>(`/api/v1/batches/search?${query}`);
 }
 
 /** DrugSummary.java */
@@ -149,12 +157,12 @@ export type DrugSearchResult = {
 };
 
 export function getDrug(id: string): Promise<DrugPage> {
-  return backendGet<DrugPage>(`/api/v1/drugs/${encodeURIComponent(id)}`);
+  return publicGet<DrugPage>(`/api/v1/drugs/${encodeURIComponent(id)}`);
 }
 
 export function searchDrugs(q: string, limit = 20): Promise<DrugSearchResult> {
   const query = new URLSearchParams({ q, limit: String(limit) });
-  return backendGet<DrugSearchResult>(`/api/v1/drugs/search?${query}`);
+  return publicGet<DrugSearchResult>(`/api/v1/drugs/search?${query}`);
 }
 
 // --- Jan Aushadhi prices (ADR 0023) ------------------------------------------------------------
@@ -192,12 +200,12 @@ export type PriceSearchResult = {
 };
 
 export function getDrugPrices(drugId: string): Promise<DrugPrices> {
-  return backendGet<DrugPrices>(`/api/v1/prices/drugs/${encodeURIComponent(drugId)}`);
+  return publicGet<DrugPrices>(`/api/v1/prices/drugs/${encodeURIComponent(drugId)}`);
 }
 
 export function comparePrices(salt: string, limit = 20): Promise<PriceSearchResult> {
   const query = new URLSearchParams({ salt, limit: String(limit) });
-  return backendGet<PriceSearchResult>(`/api/v1/prices/compare?${query}`);
+  return publicGet<PriceSearchResult>(`/api/v1/prices/compare?${query}`);
 }
 
 /** ManufacturerService.Manufacturer */
@@ -229,7 +237,7 @@ export type ManufacturerPage = {
 };
 
 export function getManufacturer(id: string): Promise<ManufacturerPage> {
-  return backendGet<ManufacturerPage>(`/api/v1/manufacturers/${encodeURIComponent(id)}`);
+  return publicGet<ManufacturerPage>(`/api/v1/manufacturers/${encodeURIComponent(id)}`);
 }
 
 /** ManufacturerService.ManufacturerSearchResult (GET /api/v1/manufacturers/search) */
@@ -243,7 +251,7 @@ export type ManufacturerSearchResult = {
 
 export function searchManufacturers(q: string, limit = 20): Promise<ManufacturerSearchResult> {
   const query = new URLSearchParams({ q, limit: String(limit) });
-  return backendGet<ManufacturerSearchResult>(`/api/v1/manufacturers/search?${query}`);
+  return publicGet<ManufacturerSearchResult>(`/api/v1/manufacturers/search?${query}`);
 }
 
 /** RiskService.RiskResult (GET /api/v1/manufacturers/{id}/risk).
@@ -268,7 +276,7 @@ export type RiskResult = {
 };
 
 export function getRiskScore(manufacturerId: string): Promise<RiskResult> {
-  return backendGet<RiskResult>(`/api/v1/manufacturers/${encodeURIComponent(manufacturerId)}/risk`);
+  return publicGet<RiskResult>(`/api/v1/manufacturers/${encodeURIComponent(manufacturerId)}/risk`);
 }
 
 // --- auth (step 4) --------------------------------------------------------------------------
@@ -416,7 +424,7 @@ export type DashboardList = {
 };
 
 export function getDashboardKeys(): Promise<DashboardList> {
-  return backendGet<DashboardList>("/api/v1/dashboards");
+  return publicGet<DashboardList>("/api/v1/dashboards");
 }
 
 /** GuestTokenService.GuestToken. `dashboardId` is Superset's own UUID for this dashboard - see
@@ -428,6 +436,10 @@ export type GuestToken = {
   expiresInSeconds: number;
 };
 
-export function mintGuestToken(key: string): Promise<GuestToken> {
-  return backendPost<GuestToken>(`/api/v1/dashboards/${encodeURIComponent(key)}/guest-token`, {});
+export async function mintGuestToken(key: string): Promise<GuestToken> {
+  return backendPost<GuestToken>(
+    `/api/v1/dashboards/${encodeURIComponent(key)}/guest-token`,
+    {},
+    await visitorHeaders(),
+  );
 }

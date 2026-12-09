@@ -56,12 +56,8 @@ API.** Only the watchlist needs an account, and only with a confirmed email.
   amendment below). If CDSCO or PMBI replies with a refusal or with conditions, the wall comes
   back by reverting this ADR's code change (commit `f0eb0ed`) and the docs. Everything else - attribution, source links, disclaimers,
   neutral wording (CLAUDE.md §6) - was never tied to the wall and is unchanged.
-- **The only protection on the data endpoints is the rate limit** (60 per minute per caller). It
-  keys on the address the API sees. On Render, with `FORWARD_HEADERS_STRATEGY` left at `none`,
-  that may be Render's own proxy rather than each visitor, and every page the website renders
-  calls the API from Vercel's servers; so busy traffic could share one limit and see
-  "unavailable". This was already true before ADR 0022 and is not changed here; watch for 429s
-  in the API logs if traffic grows.
+- **The only protection on the data endpoints is the rate limit** (60 per minute per caller).
+  See the second amendment: it now counts each website visitor separately.
 - **Accounts stay** for the watchlist and its emails. Confirmation still matters there: an alert
   email must only ever go to an address its owner has proved.
 
@@ -92,3 +88,29 @@ and unverified**, and it is not what this decision stands on. What it stands on:
   - **No reply:** send one short, polite follow-up to the same address.
 
 This is a practical judgement for a free student project, not legal advice.
+
+---
+
+## Amendment 2 (2026-12-09): the rate limit counts each website visitor
+
+**Measured first.** The API's `X-RateLimit-Remaining` header showed that it tells callers apart by
+their real address: 5 website page loads between two calls from the Mac lowered the Mac's budget
+by 1, not 6. So Render's proxy does not merge everyone into one caller (the guess above was
+wrong). But the website is one caller: every page is fetched by its server on Vercel, so all
+website visitors shared Vercel's 60 per minute - about 20-60 page views per minute for everyone
+together.
+
+**Decision.** The website sends each visitor's address (`X-DrugWatch-Visitor-IP`, read from
+Vercel's `x-real-ip`, which Vercel sets and a visitor cannot) together with a shared secret
+(`X-DrugWatch-Website-Key` = `WEBSITE_PROXY_KEY`). `RateLimitFilter` counts the request against
+that visitor **only** when the secret matches (constant-time comparison) and the value is an IP
+literal; otherwise it counts the connecting address, exactly as before. No secret configured =
+the old behaviour. A key shorter than 32 characters stops the API from starting.
+
+**Why a secret and not `forward-headers-strategy`:** trusting `X-Forwarded-For` from anyone would
+let every caller pick a fresh address per request and opt out of the limit. The secret limits
+that trust to the one caller that should have it.
+
+**Rejected:** exempting the website from the limit (one bot behind the website could then hammer
+the API and Neon unchecked); raising the limit (still one shared budget, just bigger).
+

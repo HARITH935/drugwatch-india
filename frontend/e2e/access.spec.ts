@@ -72,6 +72,20 @@ test("an account whose email is not confirmed sees the data, but not the watchli
   await expect(page.getByRole("heading", { name: "Confirm your email first" })).toBeVisible();
 });
 
+test("the website tells the API which visitor each data request is for", async ({ browser }) => {
+  // The API rate-limits per visitor only if the website says who the visitor is (visitor.ts).
+  // On Vercel this header is set by Vercel; here the test sets it, as a visitor's address.
+  const ip = `198.18.${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 256)}`;
+  const context = await browser.newContext({ extraHTTPHeaders: { "x-real-ip": ip } });
+  const page = await context.newPage();
+  await page.goto("/search?q=Zyntophil"); // medicines, companies and prices: three data calls
+
+  await expect(page.getByRole("link", { name: "Zyntophil Tablets 500 mg" }).first()).toBeVisible();
+  const seen = await fetch(`http://127.0.0.1:18080/__stub/visitor-calls?ip=${ip}`);
+  expect((await seen.json()).calls).toBeGreaterThanOrEqual(3);
+  await context.close();
+});
+
 test("login never sends a reader to another site", async ({ page }) => {
   // An "open redirect": a real login page that forwards to a look-alike after signing in.
   await page.goto("/login?next=" + encodeURIComponent("//evil.example/steal"));

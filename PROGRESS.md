@@ -4576,6 +4576,16 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
       answers a stranger 200 on alerts/drugs/prices and 401 on the watchlist; Superset's own API
       still 401. First run had 2 transient failures (Superset asleep -> 503; one login during the
       API restart); both passed once warm. CI deployed only `api frontend`.
+- [x] **Q. The rate limit counts each website visitor** (2026-12-09; ADR 0024 amendment 2)
+    - Measured on the live API first (`X-RateLimit-Remaining`): the API tells callers apart, but
+      the website is ONE caller - all website visitors shared Vercel's 60 per minute.
+    - The website now sends the visitor's address plus a shared secret (`WEBSITE_PROXY_KEY`);
+      `RateLimitFilter` trusts the address only with the right secret and only if it is an IP
+      literal, else counts the connection as before. Unset key = old behaviour.
+    - Tests: backend RateLimitHttpTest 10 (4 new: per-visitor budgets, header without key,
+      wrong key, non-IP value) + RateLimitFilterTest 2 (a short key refuses to start); frontend
+      unit 93 (7 new, `visitor.test.ts`); e2e 154 (2 new: the stub sees the visitor and key
+      on every data call of a real page).
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
@@ -4953,3 +4963,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-08 | Category bar charts show every name: tilted 45° on the full-width kinds-of-medicine chart, upright on the half-width state charts; both taller | `build_drug_class_dashboard.py`, `build_states_dashboard.py` |
 | 2026-12-08 | Price comparison rebuilt as Jan Aushadhi only, exact matches only (same ingredient words in order, form, strengths); new prices API and drug-page section | ADR 0023, `ingredient_words.py`, `mart_price_compare.sql`, `prices/` |
 | 2026-12-08 | Data open to anyone again (website + API), Harith's decision; a verbal permission via Harith's professor was reported but cannot be obtained in writing, so the open requests are what count (refusal -> revert `f0eb0ed`). Only the watchlist needs a confirmed email; Superset stays embed-only | ADR 0024, `SecurityConfig.java`, `frontend/src/lib/access.ts` |
+| 2026-12-09 | Rate limit per website visitor: the website sends the visitor's address with a shared secret; the API trusts it only with that secret (not X-Forwarded-For, which anyone can forge) | ADR 0024 amendment 2, `RateLimitFilter.java`, `visitor.ts` |

@@ -113,6 +113,11 @@ drugwatch:
     # Requests per minute per caller, on the public lookups. 60 is generous for a person using
     # the site and cheap to exceed for a script, which is the distinction worth drawing.
     per-minute: ${RATE_LIMIT_PER_MINUTE:60}
+    # A secret shared with the website's server only (the same WEBSITE_PROXY_KEY on Vercel). A
+    # request carrying it is counted against the visitor address the website sends, not against
+    # the website itself - otherwise every website visitor shares one budget. Empty = trust no
+    # one: every caller is counted by its own address. See RateLimitFilter.
+    website-key: ${WEBSITE_PROXY_KEY:}
   superset:
     # Inside Docker it is superset:8088; from this Mac, the published port.
     base-url: ${SUPERSET_URL:http://localhost:8088}
