@@ -184,7 +184,7 @@ Final inventory 2026-11-07: **322 files, 153.5 MB, every SHA-256 re-checked, no 
   - [x] First hand-labelling attempt set aside (2026-11-11): 64 of 72 rows were saved within 7 s (repeated Enter /
         keys typed before the question appeared), so not really checked. Tool fixed: typed-ahead keys are discarded,
         a row answered in under 8 s is asked again (proven in a pseudo-terminal).
-  - [ ] AI-assisted labels (Harith's decision): `second_reader.py` renders one picture per row; Claude reads each
+  - [x] AI-assisted labels (Harith's decision): `second_reader.py` renders one picture per row; Claude reads each
         without seeing the parser's values; agreeing values become labels, disagreements go to Harith
         (`label --review`). Pilot rows 1–10: 59 of 60 values agree; the 1 disagreement is the parser's overprint error.
         All 309 read (2026-11-12): 1,837 of 1,849 values agree, 300 rows labelled; 12 values in 9 rows wait for Harith
@@ -230,7 +230,7 @@ Approved 2026-11-12. Plan: `DRUGWATCH_PHASES.md` §9 Phase 3.
       `RawStore.from_env()` (both now default to `http://localhost:9000`, matching `.env`, which never sets it).
       CI installs Java 17 explicitly for `spark/` (`lint.yml`), rather than trusting the runner's default JDK.
       Tests: 10 unit + 1 integration (prefetch's pieces/resume/checksum logic, S3A config, the real lake read).
-- [ ] 2. Normalize text: case, whitespace, punctuation, common abbreviations ("Ltd." → "Limited").
+- [x] 2. Normalize text: case, whitespace, punctuation, common abbreviations ("Ltd." → "Limited").
   - [x] Whitespace (2026-11-12): `clean_text.normalize_whitespace()` collapses runs of spaces/tabs,
         strips each line's own edges and the whole value's outer edges, and turns non-breaking spaces
         into regular ones - while deliberately keeping line breaks, including meaningful blank-line
@@ -263,7 +263,7 @@ Approved 2026-11-12. Plan: `DRUGWATCH_PHASES.md` §9 Phase 3.
         this doesn't affect Phase 2's shipped, closed PDF work**: all 77 real family-D PDF rows have
         zero trailing-comma leftovers, so family_d.py itself is untouched. Tests: 10 unit (including the
         real PT-180905 and double-comma cases).
-- [ ] 3. Parse dates from all observed formats; validate mfg date < expiry date.
+- [x] 3. Parse dates from all observed formats; validate mfg date < expiry date.
   - [x] Portal dates (2026-11-12): `parse_dates.parse_portal_dates()`. Checked first, before writing
         code: portal `mfg_date`/`expiry_date` are **one shape in 100% of ~13,780 real values**
         (`"Mon-YYYY"`, e.g. `"Aug-2017"`); PDF dates are not (30-40 shapes - 2-digit vs 4-digit years,
@@ -304,7 +304,7 @@ Approved 2026-11-12. Plan: `DRUGWATCH_PHASES.md` §9 Phase 3.
         the fix: exactly one corrupted parse removed (expiry_date 88.6% -> 88.5%), nothing else moved.
         Tests: 5 unit (one per format, the real Bisacodyl row, an ordinary valid row, the real
         double-dash crash, deferred formats staying null).
-- [ ] 4. Split product name into brand, generic/salt, strength, dosage form.
+- [x] 4. Split product name into brand, generic/salt, strength, dosage form.
       Plan agreed with Harith (2026-11-13): three pieces, easiest first, because product names are
       far messier than dates (brand-first vs generic-first, no reliable separator, combination drugs
       with several strengths, the step-2 letter-spacing problem, and the portal's `generic_name`
@@ -370,7 +370,7 @@ Approved 2026-11-12. Plan: `DRUGWATCH_PHASES.md` §9 Phase 3.
         unconcentrated, unlike the Ringer Lactate case, so not worth a further rule here. Tests: 16
         unit; a mutation check of all 4 guards (shape, bare-marker, strength, route) made exactly
         the matching test fail each time.
-- [ ] 5. **Manufacturer entity resolution** with RapidFuzz: cluster spelling variants into one canonical manufacturer;
+- [x] 5. **Manufacturer entity resolution** with RapidFuzz: cluster spelling variants into one canonical manufacturer;
       keep a reviewed mapping table.
       Plan agreed with Harith (2026-11-13): piece 1 cleans the name (strip the address, expand
       abbreviations); piece 2 finds look-alikes with RapidFuzz; piece 3 is Harith's own review of
@@ -797,7 +797,7 @@ Approved 2026-11-18. Plan: `DRUGWATCH_PHASES.md` §9 Phase 4. Goal: analytics-re
       **no manufacturer printed**. Phase 3's dedup requires every key part to be present, so it correctly left
       them alone ("a missed merge is better than a wrong merge"). A uniqueness test in step 4 must therefore be
       on `sample_id`, not on the finding key.
-- [ ] Step 3 — star schema (§8.1) and marts (§8.2) — split into 3 pieces, like Phase 3 step 5
+- [x] Step 3 — star schema (§8.1) and marts (§8.2) — split into 3 pieces, like Phase 3 step 5
     - [x] **Piece 1 — the star schema: 3 dimensions and the fact** (2026-11-18)
           `dbt build` → **5 models, 0 errors**: `dim_drug` 5,651 · `dim_manufacturer` 2,609 ·
           `dim_date` 7,305 · `fact_nsq_sample` 7,126 · `stg_nsq_sample` (view). Marts are tables
