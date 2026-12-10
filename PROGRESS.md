@@ -4781,7 +4781,7 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
           also seen live: "first check after a sleep ... not counted" at 11:24 after a nap.
           Orchestration 77 tests (+20 watchdog: decisions, sleep, state file, plist interval
           = code interval, main's three outcomes).
-    - [ ] U3. Publishing locks the live gold tables for the whole upload (`--clean
+    - [x] U3. Publishing locks the live gold tables for the whole upload (`--clean
           --single-transaction`): normally under a minute, today ~25 min across both tries.
           Restore into a side schema, then swap in one short transaction.
           Found while planning: try 1's 14 minutes include the Mac's lid being closed mid-upload
@@ -4803,8 +4803,16 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
               session (ended), and a stalled upload (stopped at 5 s, gold untouched, no session
               left) all proven. The first run's 1 s-limit test passed vacuously (a local upload
               finishes in under a second), so it now stalls the upload for real.
-        - [ ] U3b (production write, asked separately). One real publish to Neon with a probe
-              on the live API every 2 s; then CT26006 still FOUND.
+        - [x] U3b (production write, approved separately). The first real swap on Neon,
+              2026-12-10 17:36 IST, today's unchanged gold: 32 s in all (upload 15 s, swap 1 s);
+              gold_next readable by both roles and all 19 row counts matching BEFORE the swap,
+              and again on live gold after it. A probe searched the live API every 2 s with a
+              new made-up batch each time (never cached, so every one read gold): before 12/12
+              HTTP 200 (median 0.49 s, slowest 0.62 s), DURING the publish 13/13 200 (median
+              0.39 s, slowest 0.57 s), after 12/12 200. CT26006 -> FLAGGED, 2026-10, source
+              link present. Superset (`public_access_test.py --render`): a guest token's chart
+              query returns data from the swapped gold; a stranger still reaches nothing.
+              Neon now keeps `gold_previous` (the pre-publish copy) as the rollback window.
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
