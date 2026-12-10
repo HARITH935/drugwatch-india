@@ -4784,6 +4784,27 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
     - [ ] U3. Publishing locks the live gold tables for the whole upload (`--clean
           --single-transaction`): normally under a minute, today ~25 min across both tries.
           Restore into a side schema, then swap in one short transaction.
+          Found while planning: try 1's 14 minutes include the Mac's lid being closed mid-upload
+          (pmset "Clamshell Sleep" 09:18:11-09:23:32 IST) while Neon held the locks; and the DAG
+          comment claiming Neon's statement_timeout cancels a stall was wrong.
+        - [x] U3a (local only). `publish_gold.sh` rewritten: dump renamed to `gold_next` via a
+              throwaway local database (`ALTER SCHEMA ... RENAME`, no SQL text edited) ->
+              uploaded beside live gold -> granted -> checked (readable + all 19 row counts)
+              BEFORE going live -> one-transaction swap `gold`->`gold_previous`,
+              `gold_next`->`gold` -> re-checked. `--rollback` swaps `gold_previous` back.
+              Every connection is named `drugwatch-publish`, and a new publish ends an earlier
+              one's leftover session. Upload limit 10 -> 30 min with `--kill-after=1m`; DAG task
+              limit 20 -> 45 min; the dumps no longer touch the Mac's disk. ADR 0021 amendment.
+              **`rehearse_publish.sh`** (throwaway local database, never Neon; a search every
+              0.2 s as `drugwatch_api` through a prepared statement, plus a 40 s read held open):
+              23/23 PASS. The longest a search waited: **old method 38.28 s, new 0.22 s** (its
+              normal pace); counts 7,349 -> 7,449 exactly once, 0 errors; the prepared statement
+              followed the swap by itself; first publish, rollback both ways, a stuck earlier
+              session (ended), and a stalled upload (stopped at 5 s, gold untouched, no session
+              left) all proven. The first run's 1 s-limit test passed vacuously (a local upload
+              finishes in under a second), so it now stalls the upload for real.
+        - [ ] U3b (production write, asked separately). One real publish to Neon with a probe
+              on the live API every 2 s; then CT26006 still FOUND.
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.

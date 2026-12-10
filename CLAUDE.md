@@ -231,6 +231,9 @@ uv run --env-file ../.env python -m drugwatch_orchestration.cli dags test raw_in
 # monthly_pipeline ENDS ON THE LIVE SITE: it publishes gold to Neon and pushes raw/ to the HF backup
 uv run --env-file ../.env python -m drugwatch_orchestration.cli dags test monthly_pipeline  # the whole pipeline (~20 min)
 set -a && . ./.env && set +a && bash infra/postgres/publish_gold.sh   # (repo root) just the publish step
+# The publish never freezes the site: it uploads to gold_next, checks it, then swaps the names
+set -a && . ./.env && set +a && bash infra/postgres/publish_gold.sh --rollback   # last month's gold back, one swap
+bash infra/postgres/rehearse_publish.sh   # prove it on a throwaway LOCAL database (never Neon): old vs new
 uv run --env-file ../.env python -m drugwatch_orchestration.cli tasks render monthly_pipeline download_portal_nsq 2026-11-10  # see a templated command
 uv run --env-file ../.env python -m drugwatch_orchestration.cli db migrate  # first run only (needs the airflow DB)
 uv run --env-file ../.env pytest               # DAG integrity: every DAG parses, no cycles, retries set

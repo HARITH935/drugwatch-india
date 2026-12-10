@@ -42,10 +42,11 @@ $$;
 GRANT USAGE ON SCHEMA gold TO superset_reader;
 GRANT SELECT ON ALL TABLES IN SCHEMA gold TO superset_reader;
 
--- publish_gold.sh replaces every gold table on each run (but never the schema itself - see its
--- comment), and each recreated table carries no grants of its own. Without this rule, the
--- dashboards would go blank the next time gold was republished.
--- The rule belongs to the schema: dropping the schema drops it too (the 2026-12-06 incident).
+-- Since PROGRESS U3 (2026-12-10), each publish builds a NEW schema (gold_next), gives it these
+-- same three grants itself, and swaps it in as gold - so after the first such publish, the grants
+-- on gold are the ones publish_gold.sh made, not the ones this file made. This rule still
+-- matters for anything created in gold by hand; and it belongs to the schema, so it travels with
+-- each swap (the 2026-12-06 incident: a dropped schema took its rules with it).
 ALTER DEFAULT PRIVILEGES IN SCHEMA gold GRANT SELECT ON TABLES TO superset_reader;
 
 -- Said explicitly rather than relied on: nothing outside gold, no writes anywhere. (Only

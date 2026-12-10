@@ -155,10 +155,11 @@ with DAG(
     # Added 2026-12-07, after a reader found an October batch the site did not show: the run
     # used to stop at local gold and wait for someone to publish by hand. Default trigger rule
     # (all upstream succeeded), so it only runs when dbt built gold AND every dbt test passed -
-    # anything that failed a check never reaches the live site. publish_gold.sh is one
-    # transaction and refuses success unless the API and Superset roles can read every table.
-    # One retry: an upload that stalls is cancelled by Neon itself (statement_timeout in the
-    # script) and rolled back, so trying once more is safe.
+    # anything that failed a check never reaches the live site. publish_gold.sh uploads into a
+    # side schema (gold_next) the site doesn't read, checks it, then swaps the names in one
+    # short transaction (PROGRESS U3), so the live site never waits on the upload. One retry: a
+    # failed upload changes nothing live, and the retry ends any session the first try left
+    # open on Neon (e.g. the Mac slept mid-upload) before starting again.
     publish_gold = BashOperator(
         task_id="publish_gold_to_neon",
         # The trailing space is load-bearing: Airflow reads a bash_command ENDING in ".sh" as
@@ -167,7 +168,9 @@ with DAG(
         cwd=str(REPO_ROOT),
         retries=1,
         retry_delay=timedelta(minutes=5),
-        execution_timeout=timedelta(minutes=20),
+        # Above the script's own 30-minute upload limit (PUBLISH_RESTORE_TIMEOUT) plus the dumps
+        # and checks, so the script - which stops pg_restore inside the container - fires first.
+        execution_timeout=timedelta(minutes=45),
     )
 
     # --- the shape of the run ----------------------------------------------------------------

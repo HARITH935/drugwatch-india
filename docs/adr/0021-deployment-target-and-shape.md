@@ -159,6 +159,8 @@ stopped at September 2026 while CDSCO had published October. Two things were set
 the restore, because an unattended run cannot be rescued by hand: a stalled upload is killed,
 its single transaction rolls back, and the old gold stays live. (Proven locally by holding a
 lock the restore needed: killed at 5 s, exit 124, the old rows untouched, no session left.)
+(Superseded by the 2026-12-10 amendment below: the limit is now 30 min, because the upload no
+longer holds anything the live site needs.)
 
 **And it starts itself:** a launchd login job (`infra/mac/`, macOS's built-in service manager -
 nothing new installed) starts Docker, postgres, rustfs and Airflow at every login, and restarts
@@ -194,3 +196,48 @@ live in its metadata database and go live through `provision_render.sh`, not a d
   a deploy, so each list sits next to a comment naming the Dockerfile it mirrors.
 - `test_changed_services.sh` (CI's repo-checks job) builds a throwaway git repo and checks ten
   cases. Removing `--no-renames` makes the rename case fail.
+
+## Amendment, 2026-12-10 (after launch): publish without freezing the site
+
+**Problem.** `publish_gold.sh` restored straight into Neon's live `gold` with `pg_restore --clean
+--single-transaction`. `--clean` drops every gold table first, and DROP TABLE's lock
+(AccessExclusiveLock) makes every query on that table wait until the whole upload commits. The
+upload normally took under a minute, so this went unnoticed. On 2026-12-10 it took ~23 minutes
+over two tries: a slow upload (9 min), and one during which the Mac's lid was closed (pmset:
+"Clamshell Sleep" 09:18-09:23 IST) while Neon kept holding the locks for a client that had
+stopped. Batch search and the dashboards hung for most of that time. The checks also ran after
+the commit, so a bad copy would already have been live when they caught it.
+
+**Decision: build the new copy beside the live one, check it, then swap the names**
+(blue-green, at the schema level).
+1. The dump is renamed `gold_next`. pg_restore can't load into a different schema, so a
+   throwaway local database does it with `ALTER SCHEMA ... RENAME`; no SQL text is edited.
+2. It is uploaded into Neon's `gold_next`, which nothing reads.
+3. It is granted to both read-only roles, then checked: readable, and every table's row count
+   matches local.
+4. Only then does one transaction rename `gold` -> `gold_previous` and `gold_next` -> `gold`.
+   Renaming a schema locks none of its tables, so this takes milliseconds and never waits on a
+   reader. Postgres resets every session's cached plans when a schema is renamed, so the API's
+   prepared statements find the new tables by themselves.
+5. `gold_previous` stays until the next publish: `publish_gold.sh --rollback` swaps it back in.
+6. Every connection the script makes is named `drugwatch-publish`. A new publish first ends any
+   earlier one's session that is still open, such as one left by a Mac that slept mid-upload.
+
+**Rejected.**
+- Just a shorter limit: the site still freezes for the whole upload.
+- Swapping table by table: 38 renames, and each one locks a live table.
+- A new Neon branch per month: new connection strings and Render restarts every month.
+
+**Costs.**
+- Neon holds a second copy of gold between publishes (~43 MB of the free plan's 512 MB): that
+  copy is the rollback window.
+- The grants on `gold` are now made by the publish each month, not by the setup SQL. They are
+  the same three, and the setup files say so.
+- The upload limit went from 10 to 30 min (`--kill-after=1m` follows SIGTERM with SIGKILL), and
+  the DAG's task limit from 20 to 45 min: a slow upload no longer harms anyone.
+
+**Proof.** `infra/postgres/rehearse_publish.sh` runs the old and the new method against a
+throwaway local database. A search runs every 0.2 s as the API's role through a prepared
+statement, while a 40-second read holds gold open. It also covers first publish, rollback,
+a stuck earlier session, and a stopped upload. Results are in PROGRESS U3.
+

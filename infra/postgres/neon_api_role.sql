@@ -51,11 +51,11 @@ $$;
 GRANT USAGE ON SCHEMA gold TO drugwatch_api;
 GRANT SELECT ON ALL TABLES IN SCHEMA gold TO drugwatch_api;
 
--- publish_gold.sh replaces every gold table on each run (but never the schema itself - see its
--- comment), and each recreated table carries no grants of its own. Without this rule, the API
--- would lose access to a mart the next time gold was republished - which would surface as the
--- batch checker returning nothing, in production, at the worst possible moment.
--- The rule belongs to the schema: dropping the schema drops it too (the 2026-12-06 incident).
+-- Since PROGRESS U3 (2026-12-10), each publish builds a NEW schema (gold_next), gives it these
+-- same three grants itself, and swaps it in as gold - so after the first such publish, the grants
+-- on gold are the ones publish_gold.sh made, not the ones this file made. This rule still
+-- matters for anything created in gold by hand; and it belongs to the schema, so it travels with
+-- each swap (the 2026-12-06 incident: a dropped schema took its rules with it).
 ALTER DEFAULT PRIVILEGES IN SCHEMA gold GRANT SELECT ON TABLES TO drugwatch_api;
 
 -- --------------------------------------------------------------------------- its own tables: own
