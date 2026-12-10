@@ -4732,8 +4732,10 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
           `production.spec.ts`: the login-to-watchlist test passed on the rerun; the two
           Superset tests (guest token 503, Superset API past 30 s) failed while Superset was
           asleep (free plan) and this Mac was sleeping mid-check (pmset: repeated "Entering
-          Sleep state"), so not attributable to T6, which did not redeploy Superset. A clean
-          rerun with Superset woken first is still to do.
+          Sleep state"), so not attributable to T6, which did not redeploy Superset. **Clean
+          rerun 2026-12-10 (after U3b, Superset and the API warm, Mac awake): 24/24 passed** -
+          all 12 checks on desktop and mobile, incl. both Superset tests, the confirmed
+          reader's login, and both accessibility scans.
 - [x] **U. Found by the 2026-12-10 monthly run**
     - **The run itself: success**, 19/19 tasks (`scheduled__2026-12-10`), but 24 min late. The
       audit's `dbt test` crash of local Postgres (2026-12-09 16:11 IST) had killed Airflow's
