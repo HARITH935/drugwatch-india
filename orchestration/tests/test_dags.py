@@ -117,3 +117,32 @@ def test_only_the_monthly_side_ever_waits_so_they_cannot_deadlock(dagbag):
 
     backfill = dagbag.dags["backfill_pipeline"]
     assert not [t.task_id for t in backfill.tasks if isinstance(t, BaseSensorOperator)]
+
+
+# --- audit fix U1: which CDSCO months a monthly run asks for ------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("run_date", "expected"),
+    [
+        # The run on the 10th asks for the month just finished and the one before it - never
+        # the run's own month, which CDSCO has not published yet.
+        ((2026, 12, 10), ["2026-11", "2026-10"]),
+        ((2027, 1, 10), ["2026-12", "2026-11"]),  # across a year boundary
+        ((2027, 3, 10), ["2027-02", "2027-01"]),  # after the shortest month
+    ],
+)
+def test_the_monthly_run_asks_for_the_month_just_finished_and_the_one_before(
+    dagbag, run_date, expected
+):
+    import re
+
+    import pendulum
+
+    dag = dagbag.dags["monthly_pipeline"]
+    # What Airflow 3 passes a cron-triggered run: data_interval_start is the run date itself.
+    run_at = pendulum.datetime(*run_date, 3, 0, tz="UTC")
+    for task_id in ("download_portal_nsq", "download_portal_spurious"):
+        template = dag.get_task(task_id).bash_command
+        command = dag.get_template_env().from_string(template).render(data_interval_start=run_at)
+        assert re.findall(r"--month (\d{4}-\d{2})", command) == expected, task_id

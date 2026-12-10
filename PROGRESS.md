@@ -4743,12 +4743,21 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
       T5 (`dbt_build` 115 nodes, 100 s). Publish: try 1 lost its Neon connection after 14 min
       (SSL eof) and rolled back; try 2 took ~9 min - past publishes took 32-54 s - "every
       table's row count matches". 0 new silver rows: CDSCO has not published November yet.
-    - [ ] U1. **The monthly run asks for the wrong months.** The DAG's docstring assumes the run
+    - [x] U1. **The monthly run asks for the wrong months.** The DAG's docstring assumes the run
           on the 10th of M covers an interval starting in M-1 (Airflow 2 semantics). Airflow 3's
           cron schedule is a trigger: `data_interval_start` IS the run date, so the 2026-12-10
           run asked for 2026-12 + 2026-11 (rendered), not 2026-11 + 2026-10. The current month
           is always empty on the 10th, and a month CDSCO publishes after the 10th of the next
           month is never asked for again - November 2026 would never arrive by itself.
+          **Fixed 2026-12-10:** `NEW_MONTH` = run date - 1 month, `MONTH_BEFORE` = - 2 (were
+          - 0 and - 1); docstring corrected. Every month now gets two chances: one CDSCO
+          publishes after the 10th is asked for again by the next run. Test: renders the two
+          download commands for 2026-12-10, 2027-01-10 (year boundary) and 2027-03-10 (after
+          February) - against the old DAG file it failed all three with exactly this bug.
+          Orchestration 57 tests. Real Airflow (reloaded, no import errors): `tasks render` ->
+          10 Dec: `--month 2026-11 --month 2026-10`; 10 Jan: `2026-12`, `2026-11`; next run
+          still 2027-01-10 03:00 UTC, scheduler healthy. November 2026 arrives on 10 January at
+          the latest, or earlier by a hand-started run once CDSCO publishes it.
     - [ ] U2. A half-dead Airflow (scheduler gone, web part alive) goes unnoticed: the launchd
           job only restarts on exit. Restart when the scheduler stays unhealthy.
     - [ ] U3. Publishing locks the live gold tables for the whole upload (`--clean

@@ -22,15 +22,21 @@ idempotent**, and each for a different reason worth knowing:
 - **Postgres**: the loader is `TRUNCATE` + `COPY` in one transaction (ADR 0011).
 - **gold**: dbt rebuilds its tables.
 
-**Why `--refresh` on the last two months.** The portal downloader's own comment says it: state
-labs report late, so a month's JSON keeps changing after that month ends. Fetching the current
-interval's month *and* the one before it is what picks those late rows up - and because unchanged
-bytes are never re-stored, asking twice is free.
+**Why `--refresh` on two months.** The portal downloader's own comment says it: state labs report
+late, so a month's JSON keeps changing after that month ends. Fetching the month just finished
+*and* the one before it is what picks those late rows up - and because unchanged bytes are never
+re-stored, asking twice is free. It also gives every month two chances: one CDSCO publishes after
+the 10th is still asked for by the next month's run.
 
 **Schedule: the 10th of each month, 03:00.** Not the 1st: CDSCO publishes a month's alerts during
 the following month, so a run on the 1st would mostly fetch a month nobody has published yet. The
-run that fires on 10 November covers the interval starting 10 October, so
-`data_interval_start` names October - the alert month to ask for.
+run on 10 December asks for November and October.
+
+**The months are counted back from the run date** (audit fix U1, 2026-12-10). In Airflow 3 a cron
+`schedule` is a trigger: `data_interval_start` IS the run date, not the start of the month before
+(Airflow 2's meaning, which this docstring used to assume). So the 10 December 2026 run asked for
+December - always empty on the 10th - and November, and a month published after the 10th would
+never have been asked for again.
 
 `max_active_runs=1` because every task writes shared state: two runs at once would have two Spark
 jobs overwriting the same silver prefix.
@@ -54,8 +60,10 @@ from drugwatch_orchestration.run_log import record_task
 from drugwatch_orchestration.tasks import uv_task
 
 # Airflow renders these; `data_interval_start` is a pendulum datetime, so it can do the arithmetic.
-THIS_MONTH = "{{ data_interval_start.strftime('%Y-%m') }}"
-LAST_MONTH = "{{ data_interval_start.subtract(months=1).strftime('%Y-%m') }}"
+# The run date minus one month: CDSCO publishes this month's alerts during the run's month.
+NEW_MONTH = "{{ data_interval_start.subtract(months=1).strftime('%Y-%m') }}"
+# Minus two: already fetched last time, asked again for the rows labs report late.
+MONTH_BEFORE = "{{ data_interval_start.subtract(months=2).strftime('%Y-%m') }}"
 
 with DAG(
     dag_id="monthly_pipeline",
@@ -97,13 +105,13 @@ with DAG(
         task_id="download_portal_nsq",
         project="ingestion",
         module="drugwatch_ingestion.sources.cdsco_portal",
-        arguments=f"--tab nsq --refresh --month {THIS_MONTH} --month {LAST_MONTH}",
+        arguments=f"--tab nsq --refresh --month {NEW_MONTH} --month {MONTH_BEFORE}",
     )
     download_spurious = uv_task(
         task_id="download_portal_spurious",
         project="ingestion",
         module="drugwatch_ingestion.sources.cdsco_portal",
-        arguments=f"--tab spurious --refresh --month {THIS_MONTH} --month {LAST_MONTH}",
+        arguments=f"--tab spurious --refresh --month {NEW_MONTH} --month {MONTH_BEFORE}",
     )
     # `--all` is cheap for documents already stored: those are skipped with no request at all,
     # so this only really fetches the listing page plus anything genuinely new. Rate-limited to
