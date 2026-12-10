@@ -4734,7 +4734,7 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
           asleep (free plan) and this Mac was sleeping mid-check (pmset: repeated "Entering
           Sleep state"), so not attributable to T6, which did not redeploy Superset. A clean
           rerun with Superset woken first is still to do.
-- [ ] **U. Found by the 2026-12-10 monthly run**
+- [x] **U. Found by the 2026-12-10 monthly run**
     - **The run itself: success**, 19/19 tasks (`scheduled__2026-12-10`), but 24 min late. The
       audit's `dbt test` crash of local Postgres (2026-12-09 16:11 IST) had killed Airflow's
       scheduler; the web part kept the process alive, so launchd never restarted it and the
