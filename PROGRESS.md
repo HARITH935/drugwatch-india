@@ -4734,6 +4734,26 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
           asleep (free plan) and this Mac was sleeping mid-check (pmset: repeated "Entering
           Sleep state"), so not attributable to T6, which did not redeploy Superset. A clean
           rerun with Superset woken first is still to do.
+- [ ] **U. Found by the 2026-12-10 monthly run**
+    - **The run itself: success**, 19/19 tasks (`scheduled__2026-12-10`), but 24 min late. The
+      audit's `dbt test` crash of local Postgres (2026-12-09 16:11 IST) had killed Airflow's
+      scheduler; the web part kept the process alive, so launchd never restarted it and the
+      08:30 run never started. Restarted at 08:53 (`install_autostart.sh install`); the missed
+      run started by itself within a minute. First real use of T4 (`wait_for_backfill` 4 s) and
+      T5 (`dbt_build` 115 nodes, 100 s). Publish: try 1 lost its Neon connection after 14 min
+      (SSL eof) and rolled back; try 2 took ~9 min - past publishes took 32-54 s - "every
+      table's row count matches". 0 new silver rows: CDSCO has not published November yet.
+    - [ ] U1. **The monthly run asks for the wrong months.** The DAG's docstring assumes the run
+          on the 10th of M covers an interval starting in M-1 (Airflow 2 semantics). Airflow 3's
+          cron schedule is a trigger: `data_interval_start` IS the run date, so the 2026-12-10
+          run asked for 2026-12 + 2026-11 (rendered), not 2026-11 + 2026-10. The current month
+          is always empty on the 10th, and a month CDSCO publishes after the 10th of the next
+          month is never asked for again - November 2026 would never arrive by itself.
+    - [ ] U2. A half-dead Airflow (scheduler gone, web part alive) goes unnoticed: the launchd
+          job only restarts on exit. Restart when the scheduler stays unhealthy.
+    - [ ] U3. Publishing locks the live gold tables for the whole upload (`--clean
+          --single-transaction`): normally under a minute, today ~25 min across both tries.
+          Restore into a side schema, then swap in one short transaction.
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
