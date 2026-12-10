@@ -4758,8 +4758,29 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
           10 Dec: `--month 2026-11 --month 2026-10`; 10 Jan: `2026-12`, `2026-11`; next run
           still 2027-01-10 03:00 UTC, scheduler healthy. November 2026 arrives on 10 January at
           the latest, or earlier by a hand-started run once CDSCO publishes it.
-    - [ ] U2. A half-dead Airflow (scheduler gone, web part alive) goes unnoticed: the launchd
+    - [x] U2. A half-dead Airflow (scheduler gone, web part alive) goes unnoticed: the launchd
           job only restarts on exit. Restart when the scheduler stays unhealthy.
+          Why it happens: `airflow standalone` starts its four parts and then only loops over
+          their output; it never checks whether one has exited. Fix: a second launchd job, the
+          watchdog (`infra/mac/in.drugwatch.watchdog.plist` -> `watchdog.sh` ->
+          `drugwatch_orchestration.watchdog`), reads `/api/v2/monitor/health` every 2 min (no
+          login needed). After 5 bad checks in a row (~10 min; longer than a slow start) it runs
+          `launchctl kickstart -k` on the startup job, so launchd stops every Airflow process and
+          runs `autostart.sh` again (which also brings Docker/Postgres back). A check >6 min
+          after the previous one means the Mac slept: count starts over (stale heartbeats on
+          waking say nothing). `install_autostart.sh` installs/removes/reports both jobs; the
+          port moved to `config.API_PORT`. Live test 1 (scheduler PID killed) FOUND A BUG: the
+          restart worked, but launchd re-ran `autostart.sh` 1 s later while the old API server
+          still held :8082, so it decided "already running", exited 0, and left Airflow down.
+          Two fixes: `autostart.sh` waits up to 60 s for the port to free before deciding; and
+          the watchdog starts the job (no `-k`) when nothing answers AND the job has stopped,
+          leaving a copy alone only if something answers (started by hand). Live, both proven:
+          the backstop started the downed Airflow at 5/5 (healthy 23 s later); and on a second
+          kill (11:52:16) -> 1/5..5/5 -> restart 12:02:31 -> `autostart.sh` waited ~6 s ->
+          healthy 12:02:54, old scheduler gone, :8082 held by the new API server. Sleep handling
+          also seen live: "first check after a sleep ... not counted" at 11:24 after a nap.
+          Orchestration 77 tests (+20 watchdog: decisions, sleep, state file, plist interval
+          = code interval, main's three outcomes).
     - [ ] U3. Publishing locks the live gold tables for the whole upload (`--clean
           --single-transaction`): normally under a minute, today ~25 min across both tries.
           Restore into a side schema, then swap in one short transaction.

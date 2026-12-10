@@ -4,7 +4,9 @@
 # only happens if someone remembered to start Docker and Airflow by hand (ADR 0021 amendment).
 #
 # Airflow runs in the FOREGROUND (exec) so launchd watches it: if it crashes, launchd starts this
-# script again. A missed 10th is not lost: with catchup=False, Airflow runs the most recent
+# script again. launchd only sees the whole process exit, though, and `airflow standalone` keeps
+# running when ONE of its parts dies; the watchdog job (watchdog.sh, every 2 min) covers that
+# by restarting this job when Airflow's health page stays unhealthy for ~10 minutes. A missed 10th is not lost: with catchup=False, Airflow runs the most recent
 # missed date once when it starts.
 #
 # Install / remove / check: bash infra/mac/install_autostart.sh install|uninstall|status
@@ -40,7 +42,16 @@ fi
 # Already running (e.g. started by hand in a terminal)? Then there is nothing to do. Exit 0,
 # which the plist treats as "done, don't restart" - a second copy could not bind port 8082 and
 # would fail and be restarted forever.
-if lsof -nP -iTCP:8082 -sTCP:LISTEN >/dev/null 2>&1; then
+# But a copy that is still SHUTTING DOWN holds the port for a few seconds too, and launchd starts
+# this script again ~1 s after the watchdog's restart: without this wait, that restart once found
+# the old API server still letting go of 8082, decided "already running", and left Airflow down
+# (2026-12-10, PROGRESS U2). So give the port up to a minute to free before deciding.
+port_taken() { lsof -nP -iTCP:8082 -sTCP:LISTEN >/dev/null 2>&1; }
+for _ in $(seq 12); do
+  port_taken || break
+  sleep 5
+done
+if port_taken; then
   log "Airflow is already running on :8082 - nothing to do."
   exit 0
 fi

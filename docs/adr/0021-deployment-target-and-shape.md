@@ -162,7 +162,8 @@ lock the restore needed: killed at 5 s, exit 124, the old rows untouched, no ses
 
 **And it starts itself:** a launchd login job (`infra/mac/`, macOS's built-in service manager -
 nothing new installed) starts Docker, postgres, rustfs and Airflow at every login, and restarts
-Airflow if it crashes. With `catchup=False`, Airflow 3's `CronTriggerTimetable` schedules the most
+Airflow if it crashes. A second job, the watchdog, restarts it when one part has died while the
+rest keeps running, which launchd alone can't see (2026-12-10; PROGRESS U2). With `catchup=False`, Airflow 3's `CronTriggerTimetable` schedules the most
 recent missed 10th once when the scheduler starts (read in its `next_dagrun_info`, then seen
 live), so a Mac that was off on the 10th updates the site at the next login. What remains true:
 nothing runs while the Mac is off or asleep, and an update lands only when Harith next uses it.

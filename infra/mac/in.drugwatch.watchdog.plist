@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- launchd job: every 2 minutes, check that Airflow is healthy and restart it if it has been
+     unhealthy for ~10 minutes (infra/mac/watchdog.sh -> drugwatch_orchestration.watchdog).
+     A template, like in.drugwatch.autostart.plist: install_autostart.sh fills in the paths. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>in.drugwatch.watchdog</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>__REPO__/infra/mac/watchdog.sh</string>
+  </array>
+
+  <!-- Run once every 120 s (watchdog.py's CHECK_EVERY_SECONDS; a test keeps the two equal).
+       Checks missed while the Mac sleeps are merged into one run on waking. -->
+  <key>StartInterval</key>
+  <integer>120</integer>
+
+  <!-- The same log as the startup job, so a restart and the start it causes read in order. -->
+  <key>StandardOutPath</key>
+  <string>__HOME__/Library/Logs/drugwatch-autostart.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/Library/Logs/drugwatch-autostart.log</string>
+</dict>
+</plist>

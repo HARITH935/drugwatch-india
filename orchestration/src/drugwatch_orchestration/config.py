@@ -20,6 +20,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 ORCHESTRATION = REPO_ROOT / "orchestration"
 AIRFLOW_HOME = ORCHESTRATION / "airflow_home"
 DAGS_FOLDER = ORCHESTRATION / "dags"
+# Airflow's UI/API port; 8080/8081 are taken by Mailpit's neighbours and dbt docs. The Mac's
+# watchdog (watchdog.py) reads Airflow's health page on it too.
+API_PORT = "8082"
 
 # Postgres defaults match docker-compose.yml, as the warehouse loader's do
 POSTGRES_DEFAULTS = {
@@ -108,7 +111,7 @@ def airflow_env(env: Mapping[str, str] = os.environ) -> dict[str, str]:
         "AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS": "True",
         # Bound to loopback for the same reason every compose port is (CLAUDE.md §10).
         "AIRFLOW__API__HOST": "127.0.0.1",
-        "AIRFLOW__API__PORT": "8082",  # 8080/8081 are taken by Mailpit's neighbours and dbt docs
+        "AIRFLOW__API__PORT": API_PORT,
         # The SMTP connection failure emails use, built from .env rather than stored in the
         # metadata database. AIRFLOW_CONN_* is how Airflow reads a connection from the
         # environment, and it takes precedence over anything saved in the database.

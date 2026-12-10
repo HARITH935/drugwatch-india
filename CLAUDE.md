@@ -222,7 +222,8 @@ uv run --env-file ../.env dbt docs serve --port 8081  # browse it (Ctrl-C to sto
 # Airflow (from orchestration/, Postgres up). Airflow runs on your Mac, not in Docker (ADR 0012);
 # its DAG tasks shell out to the uv commands above. The wrapper applies every AIRFLOW__* setting.
 uv run --env-file ../.env python -m drugwatch_orchestration.cli standalone  # scheduler + UI on :8082
-# ...or let the Mac do it at every login (launchd; restarts Airflow if it crashes; from the repo root):
+# ...or let the Mac do it at every login (launchd; restarts Airflow if it crashes, and a watchdog
+# restarts it if part of it dies while the rest runs on - checked every 2 min; from the repo root):
 bash infra/mac/install_autostart.sh install|status|uninstall   # log: ~/Library/Logs/drugwatch-autostart.log
 uv run --env-file ../.env python -m drugwatch_orchestration.cli dags list   # what Airflow has parsed
 uv run --env-file ../.env python -m drugwatch_orchestration.cli dags reserialize   # re-parse dags/ now
