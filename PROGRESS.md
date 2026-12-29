@@ -4815,6 +4815,39 @@ the monthly update on GitHub Actions so it happens without the Mac (Harith's cho
               link present. Superset (`public_access_test.py --render`): a guest token's chart
               query returns data from the swapped gold; a stranger still reaches nothing.
               Neon now keeps `gold_previous` (the pre-publish copy) as the rollback window.
+- [ ] **V. The batch checker went down: Neon's free quota ran out** (found 2026-12-29)
+    - **Symptom:** "The batch checker is unavailable right now" on the live site; the API gave no
+      answer in 100 s. Neon refuses every connection: "Your account or project has exceeded the
+      quota". It ran out between 2026-12-20 (weekly backup succeeded) and 2026-12-27 (the backup
+      failed with this same error). No data lost: Neon pauses the database, it deletes nothing.
+    - **Likely cause (Neon's console still has to confirm compute, not data transfer):** the free
+      plan pays for 100 compute-hours a month and stops counting only after 5 quiet minutes. The
+      database never got them while the API was awake: ~186 h a month at the smallest size. Three
+      things of ours kept it awake:
+        1. the UptimeRobot API monitor: `/actuator/health` queried the database every 5 min;
+        2. the connection pool: 10 connections held open, each pinged every 2 min (defaults);
+        3. the UptimeRobot website monitor: the home page asks for the latest alerts, and even a
+           cached answer re-read the data version from the database, because that was only
+           remembered for 1 min.
+    - [x] V1. **Fixed in the API's settings** (`application.yaml`): the health check no longer
+          queries the database; the pool keeps no idle connection (closed after 1 min, no pings);
+          the data version is remembered for 1 h. New `DatabaseSleepTest` makes the monitors' two
+          requests against an empty pool and checks it stays empty: 3 of its 4 tests failed on the
+          old settings, and the fourth fails with the hold removed. Real API against local
+          Postgres, both monitors' requests every ~12 s: 2 connections -> **0 after ~90 s, and
+          still 0 at 165 s**; the first search after that took 0.21 s.
+          Costs, accepted: "UP" no longer covers the database; after a publish, a medicine or
+          company page already cached can be up to 1 h old (a batch check up to 30 min, as before).
+    - [ ] V2. **Bring the database back** (Harith, Neon console): wait for the quota to reset, or
+          upgrade to Launch. Note which limit was hit.
+    - [ ] V3. **Redeploy the API once the database answers.** The API needs it to start (Flyway),
+          so a deploy made during the outage fails and Render keeps the old version. Then check
+          the live batch checker, and Neon's compute graph a day later: it should show gaps.
+    - Still possible: steady real traffic day and night would keep the database awake and could
+      use up the free quota again. The settings remove our own waste, not the limit.
+    - Seen, not changed: `in.drugwatch.autostart` and `in.drugwatch.watchdog` are not installed on
+      the Mac, and Airflow is not running (its log ends 2026-12-27), so the 2027-01-10 monthly run
+      will not start by itself.
 
 **Done when:** the site is live over HTTPS, auto-deploys on push, production emails are delivered
 via Brevo, and backups run.
@@ -5196,3 +5229,4 @@ Checklists for later phases are copied in from `DRUGWATCH_PHASES.md` §9 when ea
 | 2026-12-09 | "Continue with Google" approved (new outside service): OIDC code flow + PKCE through our own servers, our own button (no Google script on the site), same-email accounts joined only when Google confirmed the email; an unconfirmed account's password is removed on joining | ADR 0025, `GoogleSignIn.java`, `V3__google_sign_in.sql` |
 | 2026-12-09 | "Continue with Google" live: Google Cloud client created by Harith (secret rotated after being pasted in a chat; it lives only on Render); real sign-in verified. The website waits 20 s for this call, longer than the API's own two 5 s calls to Google | ADR 0025, `backend.ts` |
 | 2026-12-09 | Monthly and backfill pipelines made mutually exclusive by run, not by pool: monthly waits (sensor), backfill refuses (fail fast); one-sided so it cannot deadlock | audit fix T4, `exclusive.py` |
+| 2026-12-29 | The API lets the production database sleep: no database query in the health check, no idle connections, data version remembered for 1 h instead of 1 min. Neon's free quota had run out and taken the batch checker down | ADR 0021 amendment, `application.yaml`, `DatabaseSleepTest.java` |

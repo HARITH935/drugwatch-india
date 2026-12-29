@@ -13,6 +13,15 @@ spring:
     # No default, on purpose: the application must refuse to start rather than fall back to a
     # guessable password (plan §15, and the same rule as every other service here).
     password: ${API_DB_PASSWORD}
+    hikari:
+      # The connection pool. These three let the production database sleep when nobody is using
+      # the site. Neon's free plan pays for 100 compute-hours a month and stops counting only
+      # after 5 minutes without activity; the defaults (10 connections kept open, each pinged
+      # every 2 minutes) never give it those 5 minutes. In December 2026 the quota ran out and
+      # took the batch checker down. The price: the first query after a quiet spell reconnects.
+      minimum-idle: 0 # keep no connection open for nobody (default: as many as the maximum, 10)
+      idle-timeout: 60000 # ms; close a connection unused for a minute. Must stay under 5 minutes
+      keepalive-time: 0 # never ping an idle connection (default: every 2 minutes)
 
   jpa:
     hibernate:
@@ -88,6 +97,12 @@ management:
         # and this service is the one Phase 12 exposes - so the set is named rather than defaulted.
         include: health
   health:
+    db:
+      # Off: the uptime monitor calls this every 5 minutes, and a check that queries the database
+      # keeps it awake all month (see spring.datasource.hikari above). The cost, accepted: "UP"
+      # now means the API answers, not that its database does. Flyway still needs the database at
+      # startup, and the weekly backup's failure email reports one that refuses connections.
+      enabled: false
     mail:
       # Off, and not only because a mocked sender breaks it in tests. Actuator's mail check opens
       # an SMTP connection on every health poll, and a failing one turns the whole service DOWN -
@@ -121,6 +136,11 @@ drugwatch:
     jwt-secret: ${JWT_SECRET}
   mail:
     from: ${SMTP_FROM:alerts@drugwatch.local}
+  cache:
+    # How long the API trusts its last look at which data it is serving (DataVersion) before it
+    # asks the database again. An hour, because the home page asks on every visit and a monitor
+    # visits every 5 minutes: at one minute, each of those visits woke the database.
+    version-hold: PT1H
   rate-limit:
     # Requests per minute per caller, on the public lookups. 60 is generous for a person using
     # the site and cheap to exceed for a script, which is the distinction worth drawing.

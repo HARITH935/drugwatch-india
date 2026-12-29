@@ -14,7 +14,8 @@ import org.springframework.stereotype.Component;
  * drugPages::abc123}. When gold is republished ({@link DataVersion}) or a new build of this API is
  * deployed, every key changes and the old entries are simply never asked for again, expiring on
  * their own TTL. Invalidation is a property of the key rather than a job somebody has to run - and
- * the failure mode that matters, serving an old answer as current, cannot happen.
+ * the failure mode that matters, serving an old answer as current, is limited to the hour {@link
+ * DataVersion} holds its value.
  *
  * <p><b>Why the build.</b> A cached answer is JSON written by the code that cached it. When a
  * deploy changes what an answer contains (2026-12-07: drug pages gained {@code brandNames}), an

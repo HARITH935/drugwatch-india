@@ -241,3 +241,34 @@ throwaway local database. A search runs every 0.2 s as the API's role through a 
 statement, while a 40-second read holds gold open. It also covers first publish, rollback,
 a stuck earlier session, and a stopped upload. Results are in PROGRESS U3.
 
+## Amendment (2026-12-29): the API lets Neon sleep
+
+**What happened.** Neon's free quota ran out in late December and it refused every connection, so
+the API and the batch checker were down. The free plan includes 100 compute-hours a month and
+suspends the database after 5 minutes without activity. The API is kept awake on purpose (see the
+table above), and while awake it never left the database 5 quiet minutes: about 186 hours a month
+at the smallest size.
+
+**Decision.** Keep the API awake, but not the database behind it:
+
+1. `/actuator/health` no longer queries the database (`management.health.db.enabled: false`).
+2. The connection pool keeps no idle connection and sends no pings; one unused for a minute closes.
+3. The API re-reads which data it is serving once an hour, not once a minute, because the website
+   monitor loads the home page every 5 minutes and each visit asked.
+
+`DatabaseSleepTest` fails if any of the three is undone.
+
+**Rejected.**
+- Removing the monitors: Render would put the API to sleep, and the first visitor would wait
+  through a cold start (139 s measured in step 9).
+- Only a paid Neon plan: it ends the outage, but would go on paying for a database nobody is using.
+
+**Costs.**
+- The uptime monitor no longer notices when only the database is down. The weekly backup does, by
+  its failure email.
+- For up to an hour after a publish, a medicine or company page that was already cached can show
+  the previous data (a batch check: up to 30 minutes).
+- The first query after a quiet spell waits for the database to wake.
+
+**Not solved.** Steady real traffic around the clock would still use more than 100 hours. At that
+point the free plan is too small, and Neon's pay-per-use plan is the next step.

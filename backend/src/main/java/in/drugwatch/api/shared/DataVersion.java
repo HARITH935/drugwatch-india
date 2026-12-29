@@ -22,11 +22,19 @@ import org.springframework.stereotype.Component;
  * dbt because it needs no change to the pipeline or the gold contract: it is true of any rebuild
  * by construction, including one done by hand.
  *
- * <p>The value itself is held for a minute. Without that, every cached lookup would run a
- * {@code max(alert_month)} query first - which would make the cache slower than the thing it is
- * caching for the cheapest endpoints. The hold is configurable ({@code
- * drugwatch.cache.version-hold}) and set to zero in tests: held for a minute, one test's freshly
- * inserted alert month leaks into the next test's cache keys.
+ * <p>The value itself is held for an hour ({@code drugwatch.cache.version-hold}). Without a hold,
+ * every cached lookup would run a {@code max(alert_month)} query first. It was a minute until
+ * December 2026: the uptime monitor loads the home page every five minutes, so each visit found
+ * the hold expired, queried the database, and kept it from ever sleeping - until Neon's free
+ * monthly quota ran out and the site went down.
+ *
+ * <p><b>What the hour costs.</b> After a publish, an answer cached just before it can still be
+ * served: a batch check for up to 30 minutes (its own lifetime in {@code CacheConfig}), a medicine
+ * or company page for up to an hour. Anything not already cached reads the new data at once. Gold
+ * is published about once a month; restarting the API ends the hold immediately.
+ *
+ * <p>Tests set it to zero: otherwise one test's freshly inserted alert month leaks into the next
+ * test's cache keys.
  */
 @Component
 public class DataVersion {
@@ -40,8 +48,7 @@ public class DataVersion {
 
     DataVersion(
             DataSource dataSource,
-            @org.springframework.beans.factory.annotation.Value("${drugwatch.cache.version-hold:PT1M}")
-                    Duration heldFor) {
+            @org.springframework.beans.factory.annotation.Value("${drugwatch.cache.version-hold}") Duration heldFor) {
         this.jdbc = JdbcClient.create(dataSource);
         this.heldFor = heldFor;
     }
